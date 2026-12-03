@@ -46,6 +46,19 @@ def get_connection():
         role=os.environ['SNOWFLAKE_ROLE'],
     )
 
+def stamp_loaded_at(conn, table_name: str):
+    """Add _LOADED_AT (UTC load time) to a freshly loaded raw table.
+
+    Source freshness reads this column. Snowflake does not allow a
+    non-constant default on ADD COLUMN, so add the column, then fill it.
+    """
+    name = table_name.upper()
+    cur = conn.cursor()
+    cur.execute(f"ALTER TABLE {name} ADD COLUMN _LOADED_AT TIMESTAMP_NTZ")
+    cur.execute(f"UPDATE {name} SET _LOADED_AT = SYSDATE()")
+    cur.close()
+
+
 def load_table(conn, table_name: str):
     """Load a single CSV into Snowflake raw schema."""
     csv_path = RAW_DIR / f"{table_name}.csv"
@@ -71,6 +84,7 @@ def load_table(conn, table_name: str):
     )
 
     if success:
+        stamp_loaded_at(conn, table_name)
         print(f"✅ {nrows:,} rows loaded")
     else:
         print(f"❌ Failed")

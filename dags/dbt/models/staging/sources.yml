@@ -7,7 +7,7 @@ sources:
     loaded_at_field: _loaded_at
     freshness:
       warn_after: {count: 24, period: hour}
-      error_after: {count: 48, period: hour}
+      error_after: {count: 3650, period: day}  # D32: static synthetic data, warn only in practice
     description: >
       Raw source data loaded from Opera Cloud PMS simulation.
       Represents the landing zone before any transformation.
