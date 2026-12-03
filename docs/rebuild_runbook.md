@@ -6,8 +6,8 @@ Every step has a check. If a check fails, stop and find the root cause before go
 Status tags: `[VERIFIED]` proven by running it, `[ASSUMED]` taken from documentation, not yet run.
 Sections 2 to 5 were run end to end on the existing account on 2026-11-23 (`[VERIFIED]`, the scripts
 are safe to repeat). In section 0 the venv and the imports were verified in a fresh venv the same
-day. The rest of section 0, and sections 1 and 6, are `[ASSUMED]` until the first real migration
-has followed them.
+day. Sections 0, 1 and 6 were followed in the first real migration (December 2026), and what it
+taught is in section 8.
 
 ## Sections
 
@@ -19,6 +19,7 @@ has followed them.
 5. Smoke test
 6. GitHub secrets, CI and Airflow
 7. If something fails
+8. Notes from the first real migration (December 2026)
 
 ## 0. Local machine
 
@@ -51,8 +52,12 @@ Steps:
    (gitignored). It has three targets: dev (reads the env vars), prod and preprod (role
    `prod_role`, databases `avenoirel_prod` and `avenoirel_preprod`).
 6. In every new terminal run `source activate.sh`. It activates the venv and loads `.env`.
-7. Always pass `--project-dir dags/dbt --profiles-dir dags/dbt` to dbt. A stale
-   `~/.dbt/profiles.yml` on the machine can contain the wrong user.
+7. Fix the default dbt profile once. `~/.dbt/profiles.yml` lives outside the repo and can still hold
+   an old account. Its `avenoirel` profile must read account, user and password with `env_var(...)`,
+   the same way `dags/dbt/profiles.yml.example` does, so no later migration needs a hand edit. Leave
+   other profiles in that file alone and never print the file (it can hold passwords). Check:
+   `dbt debug --project-dir dags/dbt` (without `--profiles-dir`) connects to the new account. In every
+   normal dbt command still pass `--project-dir dags/dbt --profiles-dir dags/dbt`.
 
 Check:
 - `source activate.sh` prints the new account identifier
@@ -185,16 +190,43 @@ of all of them, and the test would prove the wrong thing.
 
 GitHub secrets (repository settings): `SNOWFLAKE_ACCOUNT`, `SNOWFLAKE_USER`, `SNOWFLAKE_PASSWORD`,
 `SNOWFLAKE_WAREHOUSE`, and for `ci.yml` also `SNOWFLAKE_ROLE` and `SNOWFLAKE_DATABASE` (dev values:
-`DEV_ROLE`, `AVENOIREL_DEV`) `[ASSUMED]`. `deploy.yml` writes `prod_role` and `avenoirel_prod`
+`DEV_ROLE`, `AVENOIREL_DEV`) `[VERIFIED]`. `deploy.yml` writes `prod_role` and `avenoirel_prod`
 itself. Never paste secret values anywhere.
 
 Steps:
-1. Update the secrets for the new account.
+1. Update the secrets for the new account from `.env`, without typing or printing the values:
+   `printf '%s' "$SNOWFLAKE_PASSWORD" | gh secret set SNOWFLAKE_PASSWORD`, and the same for the
+   other names. The user name can differ per account. Check names and update times with
+   `gh secret list`.
 2. Re-run the `dbt_ci` check (re-run it on a pull request).
 3. After the next merge to main, watch the `deploy.yml` run.
-4. Airflow: update the Snowflake connection of the local Astro project for the new account, run
-   `astro dev start`, trigger one DAG. How the connection is configured is not written down yet:
-   record it here the first time you change it.
+4. Airflow: the connection `snowflake_default` lives only in the Airflow metadata database, not in
+   the repo, so it must be recreated for every new account. Run `astro dev start`, then run the
+   commands inside the scheduler container, so the container's own `SNOWFLAKE_*` env vars fill the
+   values and nothing secret is typed or printed. On a first run the delete line may say it found
+   nothing, which is fine:
+
+   ```
+   C=$(docker ps --format '{{.Names}}' | grep -i scheduler | head -n 1)
+   docker exec -i "$C" sh -s <<'EOS'
+   airflow connections delete snowflake_default
+   airflow connections add snowflake_default \
+     --conn-type snowflake \
+     --conn-login "$SNOWFLAKE_USER" \
+     --conn-password "$SNOWFLAKE_PASSWORD" \
+     --conn-schema "$SNOWFLAKE_SCHEMA" \
+     --conn-extra "{\"account\": \"$SNOWFLAKE_ACCOUNT\", \"warehouse\": \"$SNOWFLAKE_WAREHOUSE\", \"database\": \"$SNOWFLAKE_DATABASE\", \"role\": \"$SNOWFLAKE_ROLE\"}"
+   EOS
+   ```
+
+   Print the connection with the secrets masked. `password` AND `get_uri` must both be masked,
+   because the URI contains the password. Check that the account and login are the new ones:
+
+   ```
+   docker exec "$C" airflow connections get snowflake_default -o json 2>&1 | grep -v -E "WARNING|Warning" | sed -E 's/"(password|get_uri)": *"[^"]*"/"\1": "<hidden>"/Ig' | cut -c1-400
+   ```
+
+   Then trigger the DAGs. Every run must end `success`.
 
 ## 7. If something fails
 
@@ -206,6 +238,43 @@ Steps:
 - Objects owned by DEV_ROLE are invisible to ACCOUNTADMIN. Run a script under the role that
   should own what it creates.
 - In Snowsight, Ctrl+Enter runs only the statement at the cursor. Select the lines first.
-- Always pass `--project-dir dags/dbt --profiles-dir dags/dbt` to dbt. A stale
-  `~/.dbt/profiles.yml` can hold the wrong user.
+- Always pass `--project-dir dags/dbt --profiles-dir dags/dbt` to dbt. A stale or hand-edited
+  `~/.dbt/profiles.yml` can hold the wrong account or user, so its `avenoirel` profile must read
+  env vars (section 0, step 7).
+- `dbt_source_freshness` fails with `invalid identifier '_LOADED_AT'`: the raw tables have no load
+  timestamp. The loader stamps it (`stamp_loaded_at`), so reload the raw tables. Never add the
+  column by hand.
+- Never print an Airflow connection unmasked: `get_uri` contains the password.
 - Schema names in `.env` for the loader are upper case (`RAW`).
+
+## 8. Notes from the first real migration (December 2026)
+
+The kit was run on a real new account for the first time. It worked, and it exposed three gaps that
+are now closed.
+
+What ran, in order: trial signup, scripts 00 to 06, raw data download and checksums, load, clone,
+`dbt build` on dev, preprod and prod, the smoke test, the GitHub secrets, CI, a deploy to the new
+prod, and the Airflow connection with a run of each DAG.
+
+Result: the smoke test passed, `dbt build` passed on all three targets, `dbt_ci` and `deploy.yml`
+were green, and all three DAGs ended `success`.
+
+Facts worth knowing:
+- The trial gave 400 USD of credit for 30 days. The 20 credit resource monitor from script 00 was
+  kept. The next move is due when the trial ends.
+- The user name can differ per account. Check it at signup, then use it in `.env`, the GitHub
+  secrets and the Airflow connection.
+
+The three gaps, now closed:
+1. `_LOADED_AT`. The loader never created this column, it had once been added by hand. On a rebuilt
+   account source freshness failed with an invalid identifier. Now the loader stamps the column
+   after each load, the freshness thresholds are warn after 24 hours and error after 3650 days
+   (the data is static), and the smoke test checks the column on all raw tables and runs
+   `dbt source freshness` on all three targets.
+2. The default dbt profile. `~/.dbt/profiles.yml` still held the old account. Its `avenoirel`
+   profile now reads env vars (section 0, step 7).
+3. The Airflow connection. It lived only in the Airflow database and was written down nowhere.
+   Section 6, step 4 now has the commands.
+
+Rule behind all three: a fix made by hand in a console or a tool is a hidden dependency. Put it in
+a script or in this runbook, and make the smoke test check it.
