@@ -5,11 +5,13 @@ Run:  source activate.sh && python scripts/smoke_test.py
 Needs SNOWFLAKE_ACCOUNT, SNOWFLAKE_USER and SNOWFLAKE_PASSWORD in the environment (.env).
 The 3 RBAC test files in scripts/snowflake/tests/ run part by part with secondary roles off.
 The expected ERROR of test 1 (part 3B) and test 4 (part 4C) counts as a PASS.
+Raw tables must carry _LOADED_AT and dbt source freshness must pass on dev, preprod and prod.
 Exit code 1 if any check fails. Expected numbers: docs/rebuild_runbook.md, smoke test section.
 """
 import json
 import os
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -129,6 +131,15 @@ for db in OWNER:
     got = {t: scalar(f"SELECT COUNT(*) FROM {db}.raw.{t}") for t in RAW_ROWS}
     report(f"{db}: 10 raw tables with the expected rows", got == RAW_ROWS,
            str({t: v for t, v in got.items() if v != RAW_ROWS[t]}))
+    with_col = scalar(
+        f"SELECT COUNT(DISTINCT table_name) FROM {db}.information_schema.columns "
+        f"WHERE table_schema = 'RAW' AND column_name = '_LOADED_AT'")
+    report(f"{db}: _LOADED_AT on all 10 raw tables (source freshness)", with_col == len(RAW_ROWS),
+           f"tables with the column={with_col}")
+    if with_col == len(RAW_ROWS):
+        unstamped = {t: scalar(f"SELECT COUNT(*) FROM {db}.raw.{t} WHERE _loaded_at IS NULL") for t in RAW_ROWS}
+        report(f"{db}: no raw row without _LOADED_AT", not any(unstamped.values()),
+               str({t: v for t, v in unstamped.items() if v}))
     objs = {r["table_schema"]: r["n"] for r in rows(
         f"SELECT table_schema, COUNT(*) AS n FROM {db}.information_schema.tables "
         f"WHERE table_schema IN ({schema_list}) GROUP BY 1")}
@@ -164,6 +175,14 @@ for fname, parts in EXPECT.items():
             report(name, kind == "error" and "does not exist or not authorized" in str(e), str(e)[:150])
             continue
         report(name, evaluate(kind, want, row), f"result={row}")
+
+print("\n== Source freshness (dbt) ==")
+DBT_DIR = str(Path(__file__).resolve().parent.parent / "dags" / "dbt")
+for target in ("dev", "preprod", "prod"):
+    res = subprocess.run(
+        ["dbt", "source", "freshness", "--target", target, "--project-dir", DBT_DIR, "--profiles-dir", DBT_DIR],
+        capture_output=True, text=True)
+    report(f"dbt source freshness on {target}", res.returncode == 0, " ".join(res.stdout.split())[-300:])
 
 conn.close()
 print(f"\n{len(failures)} check(s) failed" if failures else "\nAll checks passed")
