@@ -1,4 +1,3 @@
-cat > docs/conventions.md <<'EOF'
 # AVENOIREL conventions
 
 Naming, column and code standards for this repository. This is a technical reference for anyone who reads or changes the project. If this file and the code ever disagree, check the code and then fix this file.
