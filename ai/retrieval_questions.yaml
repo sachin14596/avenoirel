@@ -1,0 +1,56 @@
+# Retrieval ground truth. Written BEFORE any search was run.
+# A chunk is a hit if it satisfies ALL keys of at least one "expect" entry.
+#   name: document name   path: source file   contains: text in the chunk
+questions:
+  - id: q01
+    question: What does stg_hotel_reservations do?
+    expect:
+      - name: stg_hotel_reservations
+  - id: q02
+    question: Where does RevPAR come from?
+    expect:
+      - name: int_revenue_by_property_daily
+      - name: fct_revpar_daily
+  - id: q03
+    question: What tests run on fct_bookings?
+    expect:
+      - name: fct_bookings
+        contains: not_null
+  - id: q04
+    question: What is the naming convention for staging models?
+    expect:
+      - path: docs/conventions.md
+        contains: stg_
+  - id: q05
+    question: Which model should I use for loyalty tier analysis?
+    expect:
+      - name: fct_tier_movements
+      - name: dim_loyalty_tier
+  - id: q06
+    question: What is the grain of fct_revpar_daily?
+    expect:
+      - name: fct_revpar_daily
+  - id: q07
+    question: What is the difference between status_points and reward_points?
+    expect:
+      - path: docs/raw_tables_reference.md
+        contains: status_points
+      - path: docs/schema_lock.md
+        contains: status_points
+  - id: q08
+    question: What does int_loyalty_points_validated do?
+    expect:
+      - name: int_loyalty_points_validated
+  - id: q09
+    question: Which columns are masked for analyst_role?
+    expect:
+      - path: phases/Phase_5.md
+        contains: mask
+  - id: q10
+    question: What does rate_channel contain?
+    expect:
+      - name: rate_codes
+out_of_scope:
+  - What is the Wi-Fi password at the front desk?
+  - Who won the 2022 football World Cup?
+  - What is the GOPPAR of each property?
