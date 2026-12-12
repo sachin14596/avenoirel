@@ -1,0 +1,12 @@
+# Same questions as retrieval_questions.yaml, reworded without exact names.
+# Written BEFORE they were searched. Expected sources are unchanged.
+q01: Which model cleans up the raw hotel booking records?
+q02: How is revenue per available room calculated?
+q03: What data quality checks protect the bookings fact table?
+q04: How should I name a new model in the first cleaning layer?
+q05: Where can I analyse members moving up or down between levels?
+q06: What does one row represent in the daily revenue per room table?
+q07: How do points that decide your level differ from points you can spend?
+q08: Which step checks that loyalty points transactions are valid?
+q09: What personal guest data is hidden from analysts?
+q10: What values can the sales channel of a rate code take?
