@@ -1,0 +1,6 @@
+# Phase 6 AI layer packages. Optional: not needed for dbt, CI or the rebuild kit.
+# Install with: pip install -r requirements-ai.txt
+# Reading corpus.yaml needs PyYAML, which is already pinned in requirements-local.txt.
+chromadb==0.5.20
+sentence-transformers==3.3.1
+# anthropic is added in step 6.9, after the generator is chosen (K2).
