@@ -1,0 +1,18 @@
+first hit rank (- means not in top 10)
+id      meaning  keyword   hybrid
+q01           1        3        1
+q02           1        1        1
+q03           -        -        -
+q04           3        -        -
+q05          10        -        -
+q06           8        5        5
+q07           4        -        3
+q08           1        2        2
+q09           2        1        1
+q10           1        5        5
+
+summary
+hit@1          4        2        3
+hit@3          6        4        5
+hit@5          7        6        7
+hit@10         9        6        7
