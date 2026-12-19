@@ -20,6 +20,7 @@ taught is in section 8.
 6. GitHub secrets, CI and Airflow
 7. If something fails
 8. Notes from the first real migration (December 2026)
+9. AI layer (Phase 6, optional)
 
 ## 0. Local machine
 
@@ -278,3 +279,51 @@ The three gaps, now closed:
 
 Rule behind all three: a fix made by hand in a console or a tool is a hidden dependency. Put it in
 a script or in this runbook, and make the smoke test check it.
+
+## 9. AI layer (Phase 6, optional)
+
+The AI layer is a local documentation assistant. It answers questions about the dbt project from the project's own documents (dbt manifest and catalog, phase docs, README, seed files). It does not read Snowflake data, and the Snowflake rebuild does not need it, so the runner does NOT run it by default.
+
+What it needs on a new machine:
+
+- The local venv (section 0) and a finished dbt build (section 4). The step runs `dbt docs generate`, which reads the warehouse columns, so the Snowflake connection must work.
+- The packages in `requirements-ai.txt` (the runner step installs them).
+- Ollama, and the generator model named in `ai/corpus.yaml` under `generation` (now `llama3.1:8b`, about 4.9 GB). No paid API key is used: `ANTHROPIC_API_KEY` can stay empty.
+- Internet on the first run only: Ollama downloads the model, and sentence-transformers downloads the embedding model `all-MiniLM-L6-v2` from HuggingFace (public, no token).
+- Hardware it was tested on: 31.9 GB RAM, NVIDIA GTX 1050 Ti. An answer took about 7 to 26 seconds there. The smaller `llama3.2:3b` was also installed as an option, its answer quality was not evaluated.
+
+### 9.1 Install and start Ollama
+
+1. Windows: `winget install Ollama.Ollama` (package id not re-checked), or the installer from ollama.com. Other systems: ollama.com/download.
+2. Ollama then runs in the background. If it does not, open a second terminal and run `ollama serve`.
+3. Check: `ollama --version` (tested with 0.40.21) and `curl -s http://localhost:11434/api/version` (prints the version as JSON).
+
+### 9.2 One command
+
+Run it after the default run (`data sql load clone dbt smoke`) has finished:
+
+```bash
+source activate.sh
+bash scripts/rebuild_account.sh ai
+```
+
+The step stops at the first failure. It does, in order: (1) checks that Ollama is installed and running, (2) pulls the model if it is missing, (3) installs `requirements-ai.txt`, (4) runs `dbt docs generate` on dev (writes `manifest.json` and `catalog.json` to `dags/dbt/target/`, which is gitignored), (5) builds the index in `chroma_db/` (gitignored, rebuildable), (6) reloads the index in a new process and compares it with the documents (`python ai/build_index.py --check`).
+
+Expected end: a line `RESULT: PASS`, then `Finished steps: ai`. On 2026-12-19 the index held 397 chunks of 384 numbers each. The chunk count changes when the corpus changes.
+
+### 9.3 By hand, without the runner
+
+1. Section 0 for the venv, then `pip install -r requirements-ai.txt`.
+2. Install Ollama (9.1), then `ollama pull llama3.1:8b`.
+3. `dbt docs generate --project-dir dags/dbt --profiles-dir dags/dbt`. Do it again whenever models or YAML change, because the artifacts are gitignored.
+4. `python ai/build_index.py`, then `python ai/build_index.py --check` (must end with `RESULT: PASS`).
+5. Optional end-to-end check, about 5 minutes: `python ai/evaluate.py <a new output file name under ai/>`. It puts the ten test questions through retrieval and the generator. A person must read the answers. On 2026-12-19, 6 of 10 were correct by meaning, so the Blueprint gate of 8 of 10 was not met (Step 6.12). Do not commit that output file.
+
+### 9.4 If something fails
+
+- "Ollama is not running": start it (9.1) and run the step again. It listens on port 11434.
+- "Failed to send telemetry event ... capture() takes 1 positional argument but 3 were given": the installed posthog is too new for chromadb 0.5.20. The pin in `requirements-ai.txt` (posthog 5.4.0) fixes it. The message was only noise, the index check still passed.
+- Answers miss a new model or column: the manifest is older than the models. Run `dbt docs generate` again, then rebuild the index.
+- The first run is slow: the embedding model and the Ollama model download once.
+- HuggingFace warnings about symlinks or `hf_xet` on Windows are harmless.
+- To start over, delete the folder `chroma_db/` and run the step again. The index holds nothing that cannot be rebuilt.

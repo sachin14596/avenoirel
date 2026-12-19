@@ -8,6 +8,8 @@
 #   clone : script 05, clone raw into preprod and prod
 #   dbt   : dbt deps, then dbt build for dev, preprod, prod
 #   smoke : scripts/smoke_test.py (state checks and the 4 RBAC tests)
+#   ai    : optional, NOT in the default run: Ollama check, model pull, dbt docs generate,
+#           index build and reload check (needs a finished dbt build, runbook section 9)
 # Stops at the first failure.
 set -euo pipefail
 
@@ -64,6 +66,29 @@ step_dbt() {
 
 step_smoke() {
   python scripts/smoke_test.py
+}
+
+step_ai() {
+  # Optional step, not in the default run. Needs a finished dbt build (the catalog reads the warehouse).
+  if ! command -v ollama >/dev/null 2>&1; then
+    echo "Ollama is not installed. See docs/rebuild_runbook.md section 9 (Windows: winget install Ollama.Ollama)"
+    exit 1
+  fi
+  if ! curl -fs http://localhost:11434/api/version >/dev/null; then
+    echo "Ollama is not running. Start it (the tray app, or: ollama serve) and run this step again"
+    exit 1
+  fi
+  model="$(python -c "import yaml; print(yaml.safe_load(open('ai/corpus.yaml'))['generation']['model'])")"
+  echo "Generator model from ai/corpus.yaml: $model"
+  if ! ollama list | grep "^$model" >/dev/null; then
+    ollama pull "$model"
+  fi
+  pip install -r requirements-ai.txt
+  env $DEV_ENV dbt --no-use-colors docs generate $DBT_ARGS
+  python ai/build_index.py
+  log="$(mktemp)"
+  python ai/build_index.py --check 2>&1 | tee "$log"
+  grep -q "RESULT: PASS" "$log"
 }
 
 steps=("$@")
