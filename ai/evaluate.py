@@ -1,6 +1,6 @@
 """Baseline evaluation: put every test question to the generator ONCE and save the raw answers.
 
-python ai/evaluate.py ai/eval_baseline.txt
+python ai/evaluate.py ai/eval/eval_baseline.txt
 
 This script grades nothing. Grading is done by reading each answer against the
 must_have facts in ai/answer_questions.yaml. It only records what happened.

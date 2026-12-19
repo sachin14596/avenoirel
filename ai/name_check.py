@@ -1,6 +1,6 @@
 """Name check: does every model, table or column name in the answers really exist?
 
-python ai/name_check.py ai/eval_baseline.txt
+python ai/name_check.py ai/eval/eval_baseline.txt
 
 Every snake_case word in an answer (a word with an underscore, like fct_bookings)
 gets one of three labels:

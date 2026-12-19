@@ -111,6 +111,8 @@ question -> hybrid search (meaning + keywords, merged by RRF) -> best 5 chunks
 
 ### 6.3 Results
 
+The raw result files and the grades are in `ai/eval/`.
+
 Retrieval, 10 questions per set, hits among the first k chunks (Step 6.8):
 
 | Set | Method | hit@1 | hit@3 | hit@5 | hit@10 |

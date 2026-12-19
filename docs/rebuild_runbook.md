@@ -317,7 +317,7 @@ Expected end: a line `RESULT: PASS`, then `Finished steps: ai`. On 2026-12-19 th
 2. Install Ollama (9.1), then `ollama pull llama3.1:8b`.
 3. `dbt docs generate --project-dir dags/dbt --profiles-dir dags/dbt`. Do it again whenever models or YAML change, because the artifacts are gitignored.
 4. `python ai/build_index.py`, then `python ai/build_index.py --check` (must end with `RESULT: PASS`).
-5. Optional end-to-end check, about 5 minutes: `python ai/evaluate.py <a new output file name under ai/>`. It puts the ten test questions through retrieval and the generator. A person must read the answers. On 2026-12-19, 6 of 10 were correct by meaning, so the Blueprint gate of 8 of 10 was not met (Step 6.12). Do not commit that output file.
+5. Optional end-to-end check, about 5 minutes: `python ai/evaluate.py <a new output file name under ai/eval/>`. It puts the ten test questions through retrieval and the generator. A person must read the answers. On 2026-12-19, 6 of 10 were correct by meaning, so the Blueprint gate of 8 of 10 was not met (Step 6.12). Do not commit that output file.
 
 ### 9.4 If something fails
 
