@@ -42,13 +42,14 @@ def run_one(retriever, settings, question):
 
 
 def main():
-    if len(sys.argv) != 2:
-        raise SystemExit("usage: python ai/evaluate.py <output file>")
+    if len(sys.argv) not in (2, 3):
+        raise SystemExit("usage: python ai/evaluate.py <output file> [questions file]")
     out_path = REPO_ROOT / sys.argv[1]
+    questions_file = sys.argv[2] if len(sys.argv) == 3 else "ai/answer_questions.yaml"
     config = load_config()
     settings = config["generation"]
     refusal = settings["refusal_phrase"]
-    gold_path = REPO_ROOT / "ai" / "answer_questions.yaml"
+    gold_path = REPO_ROOT / questions_file
     gold = yaml.safe_load(gold_path.read_text(encoding="utf-8"))
 
     asked = [(q["id"], q["question"], "in scope") for q in gold["questions"]]
