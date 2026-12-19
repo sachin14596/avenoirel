@@ -1,6 +1,6 @@
 # Baseline grades (Step 6.12, before any documentation fix)
 
-Run: ai/eval_baseline.txt. Ground truth: ai/answer_questions.yaml (grading rule written before the run).
+Run: ai/eval/eval_baseline.txt. Ground truth: ai/answer_questions.yaml (grading rule written before the run).
 Settings: llama3.1:8b, top_k 5, num_ctx 4096, temperature 0, seed 42.
 
 Result, reading the must_have facts by meaning: 5 correct, 3 partial, 2 wrong of 10.
@@ -25,5 +25,5 @@ Out of scope: 5 of 5 answered with the exact refusal sentence.
 ## Observations
 - The right source was missing from the top 5 for 3 questions: q02, q04, q05 (issue 54).
 - The exact-sentence refusal check does not catch a hedged refusal inside a long answer (q03). The line "in scope questions refused: 0 of 10" in eval_baseline.txt is therefore incomplete.
-- No invented model or column name was seen by eye. The automatic name check (ai/name_check.py, result in ai/name_check_baseline.txt) found 14 names in the 15 answers and 0 MISSING; a positive control with 2 invented names gave 2 MISSING. It shows that a name exists somewhere in the project, not that a column belongs to the model named next to it, and it says nothing about wrong claims (q03 has real names and wrong claims).
+- No invented model or column name was seen by eye. The automatic name check (ai/name_check.py, result in ai/eval/name_check_baseline.txt) found 14 names in the 15 answers and 0 MISSING; a positive control with 2 invented names gave 2 MISSING. It shows that a name exists somewhere in the project, not that a column belongs to the model named next to it, and it says nothing about wrong claims (q03 has real names and wrong claims).
 - Every fix after this point is made while looking at these ten questions. To see whether a fix generalises, new questions with ground truth written first (held-out set) are needed before the fixes.

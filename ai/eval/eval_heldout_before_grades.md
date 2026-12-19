@@ -1,6 +1,6 @@
 # Held-out evaluation, before the documentation fixes
 
-Run on 2026-12-19. Raw answers are in ai/eval_heldout_before.txt (commit 788dafb).
+Run on 2026-12-19. Raw answers are in ai/eval/eval_heldout_before.txt (commit 788dafb).
 Ground truth is in ai/heldout_questions.yaml (commit bae3c29), written before any answer was seen.
 Setup: llama3.1:8b, hybrid retrieval, top_k 5, num_ctx 4096, temperature 0, seed 42.
 

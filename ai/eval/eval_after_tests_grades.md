@@ -1,6 +1,6 @@
 # Evaluation after adding the dbt tests to the model documents
 
-Run on 2026-12-19. Raw answers are in ai/eval_after_tests.txt and ai/eval_heldout_after_tests.txt (commit 2d08d20).
+Run on 2026-12-19. Raw answers are in ai/eval/eval_after_tests.txt and ai/eval/eval_heldout_after_tests.txt (commit 2d08d20).
 The only change since the baseline is a "Tests:" line in every model document (commit d7d204a) and the rebuilt
 index (397 chunks, check PASS). Same model, top_k 5, prompt, temperature 0 and seed 42.
 Ground truth is in ai/answer_questions.yaml (commit 0b77e0c) and ai/heldout_questions.yaml (commit bae3c29).
