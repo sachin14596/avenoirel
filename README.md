@@ -37,7 +37,7 @@ AVENOIREL models 60,300 synthetic Opera PMS-style reservations, 78,241 folios an
 | 4 Orchestration | 3 Airflow DAGs with Cosmos, CI and deploy workflows | Built |
 | 4.5 Hardening | Data contracts, unit tests, reconciliation tests, protected `main` | Built |
 | 5 Governance and Security | Role hierarchy, dynamic masking, classification tags, RBAC tests, rebuild kit | Built |
-| 6 AI Layer | RAG assistant over governed marts (ChromaDB, Claude API) | Planned |
+| 6 AI Layer | RAG assistant over the dbt metadata and documentation (ChromaDB, local Ollama model) | Built, accuracy gate not met |
 | 7 Semantic Layer | Snowflake Semantic View and Cortex Analyst | Planned |
 | 8 Polish and Portfolio | Elementary observability, lint as a blocking check, money as `NUMBER(18,2)` | Planned |
 
@@ -66,7 +66,7 @@ flowchart TB
 
     LOAD --> RAW
     MART --> ANA["ANALYST_ROLE<br/>reads prod marts, PII masked"]
-    MART -.-> AI["Planned: Phase 6 RAG assistant"]
+    MART -.-> AI["Phase 6: RAG assistant over dbt metadata and docs"]
     MART -.-> SEM["Planned: Phase 7 Semantic View and Cortex Analyst"]
 ```
 
@@ -323,13 +323,13 @@ The UI opens at `http://localhost:8080`. The `snowflake_default` connection live
 - `member_number` is not masked: it is a join key in the loyalty marts and is an indirect identifier.
 - Preprod is built manually from the runner and is not part of CI or deploy.
 - Observability with Elementary is not installed yet.
+- The AI assistant did not reach its accuracy gate: 6 of the 10 test questions are answered fully right, the target was 8. Causes and fixes tried are in [`phases/Phase_6.md`](phases/Phase_6.md).
+- The AI assistant runs on a local 8B model through Ollama. It answers questions about the dbt metadata and documentation, not about the rows in the marts.
 - All data is synthetic, so business impact is shown through correctness and governance, not real revenue.
 
 ---
 
 ## Roadmap
-
-**Phase 6: AI Layer.** A retrieval-augmented assistant that answers questions about the governed marts and their documentation, using ChromaDB for retrieval and the Claude API for answers, with an evaluation gate before it counts as done.
 
 **Phase 7: Semantic Layer.** A Snowflake Semantic View over the marts so that Cortex Analyst can answer KPI questions in natural language from one governed definition of each metric.
 
