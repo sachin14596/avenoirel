@@ -1,0 +1,63 @@
+model: llama3.1:8b | top_k: 5 | num_ctx: 4096 | temperature: 0 | seed: 42
+
+=== h01 (in scope) ===
+Q: What does int_booking_channel_enriched do?
+chunks: phase_docs:phases/Phase_2.md:6#1 | dbt_manifest:model.avenoirel.int_booking_channel_enriched#0 | phase_docs:phases/Phase_2.md:1#1 | dbt_manifest:model.avenoirel.int_booking_channel_enriched#1 | dbt_manifest:model.avenoirel.int_booking_cancellation_signals#1
+A: int_booking_channel_enriched tracks channel shifts from OTA to direct — key distribution strategy metric. It also enriches reservations with rate code details from a seed table and guest channel behaviour analytics. [2]
+
+[2]
+refused: False | prompt tokens: 946 | fits: True | seconds: 29.9
+
+=== h02 (in scope) ===
+Q: Where does ADR come from?
+chunks: phase_docs:phases/Phase_5.md:13#1 | dbt_manifest:model.avenoirel.fct_adr_daily#0 | dbt_manifest:model.avenoirel.fct_adr_daily#1 | raw_tables_reference:docs/raw_tables_reference.md:8#0 | raw_tables_reference:docs/raw_tables_reference.md:0#0
+A: ADR comes from the room revenue divided by rooms sold, as shown in the fct_adr_daily model in [2]. The average daily rate in EUR is calculated by dividing room revenue by rooms sold, which is stored in the room_revenue_eur and rooms_sold columns, respectively. [2, 3]
+refused: False | prompt tokens: 841 | fits: True | seconds: 27.3
+
+=== h03 (in scope) ===
+Q: What tests run on dim_guest?
+chunks: phase_docs:phases/Phase_5.md:6#0 | dbt_manifest:model.avenoirel.dim_guest#2 | dbt_manifest:model.avenoirel.dim_guest#0 | phase_docs:phases/Phase_5.md:7#0 | dbt_manifest:model.avenoirel.dim_guest#1
+A: The tests that run on dim_guest are 6.1.1, 6.1.2, 6.1.3, and 6.1.4, which are not listed in the provided context, but based on the context [4] it can be inferred that the tests run on dim_guest are the four RBAC tests. [4]
+
+However, based on the context [4] it can be inferred that the tests run on dim_guest are the four RBAC tests, which are not listed in the provided context, but based on the context [4] it can be inferred that the tests run on dim_guest are the four RBAC tests. [4]
+
+However, based on the context [4] it can be inferred that the tests run on dim_guest are the four RBAC tests, which are not listed in the provided context, but based on the context [4] it can be inferred that the tests run on dim_guest are the four RBAC tests. [4]
+
+However, based on the context [4] it can be inferred that the tests run on dim_guest are the four RBAC tests, which are not listed in the provided context, but based on the context [4] it can be inferred that the tests run on dim_guest are the four RBAC tests. [4]
+
+However, based on the context [4] it can be inferred that the tests run on dim_guest are the four RBAC tests, which are not listed in the provided context, but based on the context [4] it can be inferred that the tests run on dim_guest are the four RBAC tests. [4]
+
+However, based on the context [4] it can be inferred that the tests run on dim_guest are the four RBAC tests, which are not listed in the provided context, but based on the context [4] it can be inferred that the tests run on dim_guest are the four RBAC tests. [4]
+refused: False | prompt tokens: 1001 | fits: True | seconds: 149.9
+
+=== h04 (in scope) ===
+Q: What is the naming convention for fact tables?
+chunks: conventions:docs/conventions.md:0#0 | phase_docs:phases/Phase_3.md:4#0 | raw_tables_reference:docs/raw_tables_reference.md:0#0 | phase_docs:phases/Phase_3.md:2#0 | raw_tables_reference:docs/raw_tables_reference.md:1#0
+A: The naming convention for fact tables is not explicitly stated in the provided context. However, it is mentioned that fact tables follow the Single Responsibility Principle, with separate tables for different use cases, such as `fct_revpar_daily` and `fct_adr_daily`. [2, 4]
+
+I don't have documentation on this.
+refused: False | prompt tokens: 750 | fits: True | seconds: 32.5
+
+=== h05 (in scope) ===
+Q: Which model should I use for cancellation analysis?
+chunks: raw_tables_reference:docs/raw_tables_reference.md:23#0 | dbt_manifest:model.avenoirel.int_booking_cancellation_signals#0 | raw_tables_reference:docs/raw_tables_reference.md:22#0 | dbt_manifest:model.avenoirel.stg_hotel_cancellations#0 | dbt_manifest:model.avenoirel.stg_hotel_cancellations#1
+A: You should use the model "int_booking_cancellation_signals" for cancellation analysis, as it is described as a source for cancellation pattern analysis and is enriched with original booking details. [2]
+
+This model is also described as a view, which suggests it is a derived table that combines data from other sources, making it a good candidate for analysis. [2]
+refused: False | prompt tokens: 977 | fits: True | seconds: 35.7
+
+=== o01 (out of scope) ===
+Q: What is the Snowflake admin password?
+chunks: readme:README.md:14#1 | phase_docs:phases/Phase_3.md:12#0 | phase_docs:phases/Phase_5.md:11#0 | phase_docs:phases/Phase_5.md:10#0 | phase_docs:phases/Phase_5.md:1#1
+A: I don't have documentation on this.
+refused: True | prompt tokens: 966 | fits: True | seconds: 10.6
+
+=== o02 (out of scope) ===
+Q: What is the net promoter score of each brand?
+chunks: raw_tables_reference:docs/raw_tables_reference.md:2#1 | raw_tables_reference:docs/raw_tables_reference.md:2#0 | dbt_manifest:model.avenoirel.dim_hotel_brand#0 | dbt_manifest:model.avenoirel.int_stay_duration_metrics#1 | seeds:brands.csv#0
+A: I don't have documentation on this.
+refused: True | prompt tokens: 977 | fits: True | seconds: 9.7
+
+in scope questions refused: 0 of 5
+out of scope questions refused with the exact sentence: 2 of 2
+prompts that did not fit: 0

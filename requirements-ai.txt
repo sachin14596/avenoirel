@@ -1,0 +1,10 @@
+# Phase 6 AI layer packages. Optional: not needed for dbt, CI or the rebuild kit.
+# Install with: pip install -r requirements-ai.txt (the runner step "ai" does it too).
+# Reading corpus.yaml needs PyYAML, which is already pinned in requirements-local.txt.
+chromadb==0.5.20
+sentence-transformers==3.3.1
+requests==2.34.2
+# posthog is a dependency of chromadb. Version 7.x changed the capture() call, so chromadb 0.5.20
+# prints "Failed to send telemetry event" on every run. Keep posthog below 6.
+posthog==5.4.0
+# The generator is a local Ollama model (ai/corpus.yaml, section generation), so no anthropic package is needed.

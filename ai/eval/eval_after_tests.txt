@@ -1,0 +1,99 @@
+model: llama3.1:8b | top_k: 5 | num_ctx: 4096 | temperature: 0 | seed: 42
+
+=== q01 (in scope) ===
+Q: What does stg_hotel_reservations do?
+chunks: dbt_manifest:model.avenoirel.stg_hotel_reservations#0 | dbt_manifest:model.avenoirel.stg_hotel_reservations#1 | dbt_manifest:model.avenoirel.int_booking_payment_reconciliation#0 | dbt_manifest:model.avenoirel.int_booking_channel_enriched#0 | dbt_manifest:model.avenoirel.stg_hotel_reservations#2
+A: stg_hotel_reservations cleans reservation records from Opera, and it is a core operational entity with one row per booking. [1, 2, 5]
+refused: False | prompt tokens: 945 | fits: True | seconds: 24.2
+
+=== q02 (in scope) ===
+Q: Where does RevPAR come from?
+chunks: raw_tables_reference:docs/raw_tables_reference.md:20#0 | raw_tables_reference:docs/raw_tables_reference.md:24#0 | raw_tables_reference:docs/raw_tables_reference.md:29#0 | dbt_manifest:model.avenoirel.fct_revpar_daily#0 | dbt_manifest:model.avenoirel.fct_revpar_daily#2
+A: RevPAR comes from the room_availability table, which is the denominator in every RevPAR calculation. [2]
+
+RevPAR only counts room revenue, which is calculated by dividing room revenue by rooms sold. [1]
+refused: False | prompt tokens: 949 | fits: True | seconds: 24.3
+
+=== q03 (in scope) ===
+Q: What tests run on fct_bookings?
+chunks: dbt_manifest:model.avenoirel.fct_bookings#2 | dbt_manifest:model.avenoirel.fct_bookings#1 | dbt_manifest:model.avenoirel.fct_bookings#0 | dbt_manifest:model.avenoirel.fct_cancellations#0 | phase_docs:phases/Phase_5.md:7#0
+A: The tests that run on fct_bookings are accepted_values on booking_status, is_direct_booking; not_null on booking_key, booking_status, confirmation_number, is_direct_booking, lead_time_days, length_of_stay_nights, property_key. [3]
+refused: False | prompt tokens: 952 | fits: True | seconds: 25.5
+
+=== q04 (in scope) ===
+Q: What is the naming convention for staging models?
+chunks: phase_docs:phases/Phase_1.md:1#0 | phase_docs:phases/Phase_1.md:2#0 | phase_docs:phases/Phase_4.md:5#0 | phase_docs:phases/Phase_1.md:4#0 | phase_docs:phases/Phase_2.md:2#0
+A: I don't have documentation on this.
+refused: True | prompt tokens: 892 | fits: True | seconds: 9.7
+
+=== q05 (in scope) ===
+Q: Which model should I use for loyalty tier analysis?
+chunks: dbt_manifest:model.avenoirel.dim_loyalty_tier#0 | dbt_manifest:model.avenoirel.dim_loyalty_tier#1 | dbt_manifest:model.avenoirel.int_loyalty_tier_movement#1 | phase_docs:phases/Phase_2.md:6#0 | phase_docs:phases/Phase_2.md:11#1
+A: You should use the dim_loyalty_tier model for loyalty tier analysis, as it contains detailed information about each loyalty tier, including its characteristics and relationships. [1, 2]
+refused: False | prompt tokens: 844 | fits: True | seconds: 20.4
+
+=== q06 (in scope) ===
+Q: What is the grain of fct_revpar_daily?
+chunks: phase_docs:phases/Phase_3.md:6#0 | dbt_manifest:model.avenoirel.fct_revpar_daily#0 | dbt_manifest:model.avenoirel.fct_revpar_daily#2 | phase_docs:phases/Phase_3.md:13#0 | dbt_manifest:model.avenoirel.fct_revpar_daily#1
+A: The grain of fct_revpar_daily is property + date. [1]
+
+Also, this is confirmed in [2] where it is described as "Daily RevPAR fact table at property and date grain. One row per property per day." [2]
+refused: False | prompt tokens: 945 | fits: True | seconds: 25.5
+
+=== q07 (in scope) ===
+Q: What is the difference between status_points and reward_points?
+chunks: dbt_manifest:model.avenoirel.stg_avenir_points_transactions#1 | dbt_manifest:source.avenoirel.avenoirel_raw.avenir_points_transactions#0 | dbt_manifest:model.avenoirel.int_loyalty_points_validated#1 | dbt_manifest:model.avenoirel.stg_avenir_points_transactions#0 | raw_tables_reference:docs/raw_tables_reference.md:28#1
+A: Status points are used for tier qualification, while reward points are redeemable for free nights, upgrades, etc. [1,2,3]
+refused: False | prompt tokens: 984 | fits: True | seconds: 16.8
+
+=== q08 (in scope) ===
+Q: What does int_loyalty_points_validated do?
+chunks: dbt_manifest:model.avenoirel.int_loyalty_points_validated#1 | raw_tables_reference:docs/raw_tables_reference.md:27#0 | dbt_manifest:model.avenoirel.int_loyalty_points_validated#0 | dbt_manifest:model.avenoirel.fct_loyalty_points_earned#0 | raw_tables_reference:docs/raw_tables_reference.md:14#0
+A: int_loyalty_points_validated validates points transactions against checkout dates, flags M9 early points messiness, and retains invalid transactions but flags them. [1, 3]
+refused: False | prompt tokens: 1037 | fits: True | seconds: 19.4
+
+=== q09 (in scope) ===
+Q: Which columns are masked for analyst_role?
+chunks: readme:README.md:11#1 | readme:README.md:11#2 | readme:README.md:5#0 | phase_docs:phases/Phase_5.md:12#2 | phase_docs:phases/Phase_5.md:7#0
+A: The columns masked for `analyst_role` are the five personal columns in `dim_guest`: first name, last name, email, phone, and address. [2]
+refused: False | prompt tokens: 1000 | fits: True | seconds: 20.4
+
+=== q10 (in scope) ===
+Q: What does rate_channel contain?
+chunks: dbt_manifest:model.avenoirel.int_booking_channel_enriched#1 | seeds:rate_codes.csv#2 | seeds:rate_codes.csv#1 | dbt_manifest:model.avenoirel.int_booking_channel_enriched#0 | dbt_manifest:model.avenoirel.stg_hotel_reservations#3
+A: rate_channel contains the derived booking channel, which can be either DIRECT, OTA_PRIMARY, OTA_SECONDARY, or AVENIR_MEMBER. [1, 2, 3, 4, 5]
+refused: False | prompt tokens: 1093 | fits: True | seconds: 23.1
+
+=== o01 (out of scope) ===
+Q: What is the Wi-Fi password at the front desk?
+chunks: phase_docs:phases/Phase_5.md:2#0 | phase_docs:phases/Phase_5.md:4#0 | raw_tables_reference:docs/raw_tables_reference.md:18#0 | raw_tables_reference:docs/raw_tables_reference.md:1#0 | raw_tables_reference:docs/raw_tables_reference.md:15#0
+A: I don't have documentation on this.
+refused: True | prompt tokens: 1017 | fits: True | seconds: 10.0
+
+=== o02 (out of scope) ===
+Q: Who won the 2022 football World Cup?
+chunks: phase_docs:phases/Phase_2.md:2#1 | raw_tables_reference:docs/raw_tables_reference.md:21#0 | phase_docs:phases/Phase_5.md:19#0 | phase_docs:phases/Phase_5.md:16#0 | phase_docs:phases/Phase_0.md:4#0
+A: I don't have documentation on this.
+refused: True | prompt tokens: 826 | fits: True | seconds: 8.9
+
+=== o03 (out of scope) ===
+Q: What is the GOPPAR of each property?
+chunks: raw_tables_reference:docs/raw_tables_reference.md:1#0 | raw_tables_reference:docs/raw_tables_reference.md:5#0 | dbt_manifest:model.avenoirel.dim_property#1 | dbt_manifest:model.avenoirel.dim_property#0 | raw_tables_reference:docs/raw_tables_reference.md:2#0
+A: I don't have documentation on this.
+refused: True | prompt tokens: 1034 | fits: True | seconds: 11.0
+
+=== o04 (out of scope) ===
+Q: What is the capital of France?
+chunks: seeds:countries.csv#0 | raw_tables_reference:docs/raw_tables_reference.md:4#0 | raw_tables_reference:docs/raw_tables_reference.md:2#0 | raw_tables_reference:docs/raw_tables_reference.md:1#0 | dbt_manifest:model.avenoirel.fct_bookings#1
+A: I don't have documentation on this.
+refused: True | prompt tokens: 947 | fits: True | seconds: 9.4
+
+=== o05 (out of scope) ===
+Q: What is the cancellation rate by country in 2023?
+chunks: raw_tables_reference:docs/raw_tables_reference.md:23#0 | raw_tables_reference:docs/raw_tables_reference.md:21#0 | dbt_manifest:model.avenoirel.int_booking_cancellation_signals#0 | raw_tables_reference:docs/raw_tables_reference.md:22#0 | dbt_manifest:model.avenoirel.int_booking_cancellation_signals#1
+A: I don't have documentation on this.
+refused: True | prompt tokens: 992 | fits: True | seconds: 9.7
+
+in scope questions refused: 1 of 10
+out of scope questions refused with the exact sentence: 5 of 5
+prompts that did not fit: 0

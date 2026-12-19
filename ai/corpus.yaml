@@ -1,0 +1,56 @@
+# Corpus and index settings for the AVENOIREL documentation assistant.
+# All paths are relative to the repository root.
+
+# What the assistant is allowed to read. To add a source, add one entry here.
+sources:
+  - name: dbt_manifest
+    type: dbt_manifest
+    path: dags/dbt/target/manifest.json
+  - name: dbt_catalog
+    type: dbt_catalog
+    path: dags/dbt/target/catalog.json
+  - name: phase_docs
+    type: markdown
+    path: phases/*.md
+  - name: schema_lock
+    type: markdown
+    path: docs/schema_lock.md
+  - name: raw_tables_reference
+    type: markdown
+    path: docs/raw_tables_reference.md
+  - name: conventions
+    type: markdown
+    path: docs/conventions.md
+  - name: readme
+    type: markdown
+    path: README.md
+  - name: seeds
+    type: csv_seed
+    path: dags/dbt/seeds/*.csv
+
+# Deliberately NOT in the corpus: docs/rebuild_runbook.md, docs/raw_checksums.txt,
+# data/raw/*, .env, profiles.yml, run_results.json. Secrets and raw data never go in.
+
+chunking:
+  tokenizer_model: all-MiniLM-L6-v2   # tokens are counted with this model's own tokenizer
+  chunk_tokens: 200                   # the model reads at most 256 tokens, so keep headroom
+  overlap_tokens: 20
+
+embedding:
+  model: all-MiniLM-L6-v2
+  distance: cosine
+
+store:
+  path: chroma_db                     # already in .gitignore
+  collection: avenoirel_docs
+
+# Settings for the grounded answer (Step 6.10). Local Ollama, free, no API key (D41).
+generation:
+  url: http://localhost:11434/api/chat
+  model: llama3.1:8b
+  num_ctx: 4096            # context window; Ollama silently cuts a longer prompt
+  max_answer_tokens: 400   # reserved inside the window for the answer
+  top_k: 5                 # chunks given to the model; hybrid hit@5 equals hit@10 in Step 6.8
+  temperature: 0           # no randomness, so the same question gives the same answer
+  seed: 42
+  refusal_phrase: "I don't have documentation on this."

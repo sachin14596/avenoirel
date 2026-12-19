@@ -1,0 +1,91 @@
+
+q01 What does stg_hotel_reservations do?
+   first hit rank: 3
+   1. 0.600     model:int_booking_channel_enriched#0
+   2. 0.593     model:stg_hotel_cancellations#1
+   3. 0.587 HIT model:stg_hotel_reservations#0
+   4. 0.587 HIT model:stg_hotel_reservations#1
+   5. 0.574     raw_tables_reference:docs/raw_tables_reference.md:15#0
+
+q02 Where does RevPAR come from?
+   first hit rank: not in top 10
+   1. 0.308     raw_tables_reference:docs/raw_tables_reference.md:24#0
+   2. 0.289     raw_tables_reference:docs/raw_tables_reference.md:20#0
+   3. 0.268     dbt_manifest:source_group:avenoirel_raw#0
+   4. 0.249     raw_tables_reference:docs/raw_tables_reference.md:25#1
+   5. 0.228     raw_tables_reference:docs/raw_tables_reference.md:26#0
+
+q03 What tests run on fct_bookings?
+   first hit rank: not in top 10
+   1. 0.566     model:fct_bookings#1
+   2. 0.518     model:stg_hotel_reservations#3
+   3. 0.500     model:fct_occupancy_daily#1
+   4. 0.485     model:stg_hotel_reservations#1
+   5. 0.479     model:fct_bookings#0
+
+q04 What is the naming convention for staging models?
+   first hit rank: 9
+   1. 0.624     phase_docs:phases/Phase_1.md:3#1
+   2. 0.608     phase_docs:phases/Phase_1.md:2#0
+   3. 0.527     conventions:docs/conventions.md:1#1
+   4. 0.507     phase_docs:phases/Phase_1.md:4#0
+   5. 0.503     phase_docs:phases/Phase_1.md:1#0
+
+q05 Which model should I use for loyalty tier analysis?
+   first hit rank: 1
+   1. 0.566 HIT model:dim_loyalty_tier#0
+   2. 0.541     phase_docs:phases/Phase_2.md:1#0
+   3. 0.531     model:int_loyalty_tier_movement#1
+   4. 0.530     model:int_loyalty_points_validated#1
+   5. 0.492     phase_docs:phases/Phase_2.md:6#0
+
+q06 What is the grain of fct_revpar_daily?
+   first hit rank: 3
+   1. 0.505     phase_docs:phases/Phase_3.md:6#0
+   2. 0.374     model:fct_adr_daily#1
+   3. 0.371 HIT model:fct_revpar_daily#0
+   4. 0.356 HIT model:fct_revpar_daily#1
+   5. 0.348     phase_docs:phases/Phase_3.md:13#0
+
+q07 What is the difference between status_points and reward_points?
+   first hit rank: 6
+   1. 0.569     model:stg_avenir_points_transactions#0
+   2. 0.559     model:stg_avenir_points_transactions#1
+   3. 0.505     raw_tables_reference:docs/raw_tables_reference.md:27#0
+   4. 0.497     dbt_manifest:source.avenoirel.avenoirel_raw.avenir_points_transactions#0
+   5. 0.490     model:stg_avenir_members#1
+
+q08 What does int_loyalty_points_validated do?
+   first hit rank: 1
+   1. 0.631 HIT model:int_loyalty_points_validated#1
+   2. 0.569     raw_tables_reference:docs/raw_tables_reference.md:27#0
+   3. 0.550     raw_tables_reference:docs/raw_tables_reference.md:14#0
+   4. 0.525     model:stg_avenir_points_transactions#0
+   5. 0.515 HIT model:int_loyalty_points_validated#0
+
+q09 Which columns are masked for analyst_role?
+   first hit rank: 2
+   1. 0.598     readme:README.md:11#1
+   2. 0.596 HIT phase_docs:phases/Phase_5.md:12#2
+   3. 0.595 HIT phase_docs:phases/Phase_5.md:12#0
+   4. 0.591     readme:README.md:11#2
+   5. 0.577 HIT phase_docs:phases/Phase_5.md:5#0
+
+q10 What does rate_channel contain?
+   first hit rank: 4
+   1. 0.506     model:int_booking_channel_enriched#1
+   2. 0.478     model:int_booking_channel_enriched#0
+   3. 0.456     model:stg_hotel_reservations#1
+   4. 0.452 HIT seeds:rate_codes.csv#7
+   5. 0.449     phase_docs:phases/Phase_2.md:1#1
+
+--- out of scope (top score only) ---
+   0.242 What is the Wi-Fi password at the front desk? -> phase_docs:phases/Phase_5.md:2#0
+   0.199 Who won the 2022 football World Cup? -> phase_docs:phases/Phase_0.md:0#0
+   0.466 What is the GOPPAR of each property? -> raw_tables_reference:docs/raw_tables_reference.md:1#0
+
+--- summary ---
+hit@1: 2/10
+hit@3: 5/10
+hit@5: 6/10
+hit@10: 8/10

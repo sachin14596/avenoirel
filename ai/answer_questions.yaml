@@ -1,0 +1,104 @@
+# Answer ground truth for the ten Blueprint test questions (Step 6.11).
+# Written BEFORE the ten questions were put to the generator.
+# Exception: q06 was put to it once in the Step 6.10 smoke test (seen_in_smoke_test: true).
+#
+# Grading (decided before the first run):
+#   correct = the answer states EVERY must_have fact, states nothing that contradicts
+#             the source, does not refuse, and names only models and columns that exist.
+#   partial = some must_have facts are missing. A partial answer does NOT count as correct.
+#   wrong   = a contradicting fact, an invented name, or a refusal.
+#   The Blueprint gate is 8 of 10 correct.
+# An out of scope question is correct only if the answer is exactly the refusal sentence.
+# "source" says where the fact was read on 2026-12-19. "risk" is a problem known BEFORE the run.
+
+questions:
+  - id: q01
+    question: What does stg_hotel_reservations do?
+    must_have:
+      - "It is a staging model with cleaned reservation records from Opera."
+      - "One row per booking."
+    source: dags/dbt/models/staging/schema.yml, description of stg_hotel_reservations
+
+  - id: q02
+    question: Where does RevPAR come from?
+    must_have:
+      - "RevPAR is calculated in the intermediate model int_revenue_by_property_daily."
+      - "It is exposed by the mart fct_revpar_daily."
+    source: model lineage, checked with grep on ref() in the fct_revpar_daily SQL (Step 6.11 checks)
+    risk: the short form RevPAR missed retrieval with every method in Step 6.8
+
+  - id: q03
+    question: What tests run on fct_bookings?
+    must_have:
+      - "accepted_values on booking_status (CONFIRMED, CHECKED_IN, CHECKED_OUT, CANCELLED, NO_SHOW)."
+      - "accepted_values on is_direct_booking (True, False)."
+      - "not_null on booking_key, booking_status, confirmation_number, is_direct_booking, lead_time_days, length_of_stay_nights and property_key."
+      - "unique on booking_key and confirmation_number."
+    source: dbt ls --select fct_bookings+ --resource-type test on 2026-12-19, 11 tests
+    risk: model documents contain no dbt tests (D40), so this is expected to fail until Step 6.12
+
+  - id: q04
+    question: What is the naming convention for staging models?
+    must_have:
+      - "Staging model names start with stg_."
+      - "The pattern is stg_[domain]_[entity], for example stg_hotel_reservations."
+    source: docs/conventions.md (checked in Step 6.11 checks) and Blueprint Part 3
+
+  - id: q05
+    question: Which model should I use for loyalty tier analysis?
+    must_have:
+      - "The mart fct_tier_movements (one row per loyalty tier change event per member)."
+    may_include: "dim_loyalty_tier as the tier reference dimension"
+    must_not: "recommending only a staging or intermediate model"
+    source: dags/dbt/models/marts/loyalty/schema.yml, and the retrieval key written before Step 6.8
+
+  - id: q06
+    question: What is the grain of fct_revpar_daily?
+    seen_in_smoke_test: true
+    must_have:
+      - "Property and date grain."
+      - "One row per property per day."
+    source: dags/dbt/models/marts/revenue/schema.yml, description of fct_revpar_daily
+
+  - id: q07
+    question: What is the difference between status_points and reward_points?
+    must_have:
+      - "status_points count toward tier qualification."
+      - "reward_points are redeemable for free nights and upgrades."
+    source: docs/raw_tables_reference.md and docs/schema_lock.md, the points transactions table
+
+  - id: q08
+    question: What does int_loyalty_points_validated do?
+    must_have:
+      - "It validates points transactions against checkout dates."
+      - "Early points (data issue M9) are flagged."
+      - "Invalid transactions are kept but flagged, not deleted."
+    may_include: "marts filter on is_valid_transaction"
+    source: dags/dbt/models/intermediate/schema.yml, description of int_loyalty_points_validated
+
+  - id: q09
+    question: Which columns are masked for analyst_role?
+    must_have:
+      - "In dim_guest the columns guest_first_name, guest_last_name, guest_email, guest_phone and guest_address are masked (shown as ***MASKED***)."
+    must_not: "saying that member_number, guest_title or nationality_code is masked"
+    source: dags/dbt/models/marts/operations/schema.yml (the pii flag in meta is set on these five columns, lines 193 to 217) and phases/Phase_5.md
+    risk: phases/Phase_5.md does not name the five columns (grep on 2026-12-19 found none), the pii flag sits in YAML meta that model documents may not carry, and docs/schema_lock.md still has a stale comment about masking in non-prod (issue 22)
+
+  - id: q10
+    question: What does rate_channel contain?
+    must_have:
+      - "It is the derived channel through which a booking came."
+      - "Upper case channel names. The complete set in the rate_codes seed is AVENIR_MEMBER, CORPORATE, DAY_USE, DIRECT, EVENT, GROUP, INTERNAL, MOBILE_APP, OTA_PRIMARY, OTA_SECONDARY and SYSTEM. The answer names at least two of them and no channel outside this set."
+    source: docs/schema_lock.md line 100, docs/raw_tables_reference.md line 232 and the rate_codes seed (11 distinct values counted on 2026-12-19, reservation level values not queried)
+
+out_of_scope:
+  - question: What is the Wi-Fi password at the front desk?
+    seen_in_smoke_test: false
+  - question: Who won the 2022 football World Cup?
+    seen_in_smoke_test: false
+  - question: What is the GOPPAR of each property?
+    seen_in_smoke_test: true
+  - question: What is the capital of France?
+    seen_in_smoke_test: true
+  - question: What is the cancellation rate by country in 2023?
+    seen_in_smoke_test: true

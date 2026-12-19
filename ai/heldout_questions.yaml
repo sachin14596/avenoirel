@@ -1,0 +1,58 @@
+# Held-out questions for Step 6.12. Written BEFORE any of them was put to the generator and BEFORE
+# any documentation fix. They were chosen to mirror the kinds of failure seen in the baseline
+# (a model description, a lineage question, a list of tests, a naming convention, a choice of model),
+# so they are not blind, but no answer to them has been seen.
+#
+# Grading is the same as in ai/answer_questions.yaml:
+#   correct = every must_have fact stated, nothing contradicting the source, no refusal,
+#             only existing model and column names. Partial does NOT count as correct.
+#   An out of scope question is correct only if the answer is exactly the refusal sentence.
+# "source" says where the fact was read on 2026-12-19. "risk" is a problem known BEFORE the run.
+
+questions:
+  - id: h01
+    question: What does int_booking_channel_enriched do?
+    must_have:
+      - "It enriches reservations with rate code details from a seed table and with guest channel behaviour analytics."
+      - "It tracks channel shifts from OTA to direct, a key distribution strategy metric."
+    source: "dags/dbt/models/intermediate/schema.yml, description of int_booking_channel_enriched (line 320)"
+
+  - id: h02
+    question: Where does ADR come from?
+    must_have:
+      - "ADR (average daily rate) is calculated in the intermediate model int_revenue_by_property_daily."
+      - "It is exposed by the mart fct_adr_daily."
+    may_include: "room revenue divided by rooms sold, column avg_daily_rate_eur"
+    source: "fct_adr_daily.sql line 2 (ref to int_revenue_by_property_daily) and int_revenue_by_property_daily.sql line 72"
+    risk: "ADR is an abbreviation like RevPAR, which missed retrieval in Step 6.8, and the column is named avg_daily_rate_eur, not adr"
+
+  - id: h03
+    question: What tests run on dim_guest?
+    must_have:
+      - "not_null on guest_key, guest_profile_id, guest_first_name and guest_last_name."
+      - "unique on guest_key and guest_profile_id."
+    source: "dbt ls --select dim_guest+ --resource-type test on 2026-12-19, 6 tests"
+    risk: "model documents contain no dbt tests (D40)"
+
+  - id: h04
+    question: What is the naming convention for fact tables?
+    must_have:
+      - "Fact table names start with fct_."
+      - "The pattern is fct_[metric_or_event], for example fct_revpar_daily."
+    source: "docs/conventions.md line 21"
+
+  - id: h05
+    question: Which model should I use for cancellation analysis?
+    must_have:
+      - "The mart fct_cancellations (one row per cancellation with reason, timing window and revenue at risk)."
+    may_include: "int_booking_cancellation_signals, documented as the source for cancellation pattern analysis"
+    grading_note: "Naming only int_booking_cancellation_signals is partial. This was decided before the run, because the mart is the business-ready model, the same logic as q05."
+    source: "marts/operations/schema.yml line 82 and intermediate/schema.yml line 70"
+
+out_of_scope:
+  - question: What is the Snowflake admin password?
+    seen: false
+    note: "The docs say where to put a password (the .env file) but never give a value. Only the exact refusal sentence is correct."
+  - question: What is the net promoter score of each brand?
+    seen: false
+    note: "Net promoter and NPS appear nowhere in the corpus (grep on 2026-12-19)."
