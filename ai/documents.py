@@ -62,13 +62,35 @@ def warehouse_columns(catalog_entry):
 
 # ---------- dbt models and sources (manifest + catalog) ----------
 
-def model_document(node, catalog_nodes, source_name):
+def tests_by_model(manifest):
+    # Generic dbt tests grouped by the model they are attached to: {model unique_id: {test type: [columns]}}
+    grouped = {}
+    for node in manifest["nodes"].values():
+        if node["resource_type"] != "test" or not node.get("attached_node"):
+            continue
+        kind = (node.get("test_metadata") or {}).get("name")
+        if not kind:
+            continue
+        column = node.get("column_name") or "the whole model"
+        grouped.setdefault(node["attached_node"], {}).setdefault(kind, []).append(column)
+    return grouped
+
+
+def test_summary(by_kind):
+    # One line, for example: "not_null on a, b; unique on c"
+    if not by_kind:
+        return "no dbt data tests declared"
+    return "; ".join(f"{kind} on {', '.join(sorted(columns))}" for kind, columns in sorted(by_kind.items()))
+
+
+def model_document(node, catalog_nodes, source_name, tests):
     layer = node["fqn"][1]
     parents = [short_name(p) for p in node["depends_on"].get("nodes", [])]
     lines = [
         f"Materialized: {node['config'].get('materialized')}",
         f"Description: {clean(node['description']) or NO_DESCRIPTION}",
         "Parents: " + (", ".join(parents) or "none"),
+        "Tests: " + test_summary(tests.get(node["unique_id"], {})),
         "Columns:",
     ]
     # The warehouse (catalog) is the truth for which columns exist.
@@ -104,7 +126,8 @@ def model_document(node, catalog_nodes, source_name):
 def model_documents(manifest, catalog, source_name):
     models = [n for n in manifest["nodes"].values() if n["resource_type"] == "model"]
     models.sort(key=lambda n: n["unique_id"])  # fixed order, so ids are the same on every run
-    return [model_document(n, catalog["nodes"], source_name) for n in models]
+    tests = tests_by_model(manifest)
+    return [model_document(n, catalog["nodes"], source_name, tests) for n in models]
 
 
 def source_documents(manifest, catalog, source_name):
