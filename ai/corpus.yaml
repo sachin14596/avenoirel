@@ -43,3 +43,14 @@ embedding:
 store:
   path: chroma_db                     # already in .gitignore
   collection: avenoirel_docs
+
+# Settings for the grounded answer (Step 6.10). Local Ollama, free, no API key (D41).
+generation:
+  url: http://localhost:11434/api/chat
+  model: llama3.1:8b
+  num_ctx: 4096            # context window; Ollama silently cuts a longer prompt
+  max_answer_tokens: 400   # reserved inside the window for the answer
+  top_k: 5                 # chunks given to the model; hybrid hit@5 equals hit@10 in Step 6.8
+  temperature: 0           # no randomness, so the same question gives the same answer
+  seed: 42
+  refusal_phrase: "I don't have documentation on this."
