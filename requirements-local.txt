@@ -14,7 +14,4 @@ sqlfluff-templater-dbt==3.2.5
 # Installed locally, not needed for a rebuild:
 # black==26.5.1
 # shandy-sqlfmt==0.32.0
-# Phase 6, install when that phase starts:
-# anthropic==0.40.0
-# chromadb==0.5.20
-# sentence-transformers==3.3.1
+# Phase 6 AI layer packages are in requirements-ai.txt (optional, see docs/rebuild_runbook.md section 9).
