@@ -261,12 +261,15 @@ A lesson that shaped the rebuild kit: a column that had once been added by hand 
 │   ├── rebuild_account.sh      one command to rebuild a Snowflake account
 │   ├── run_sql.py              runs the numbered scripts through the connector
 │   └── smoke_test.py           checks a freshly built account end to end
+├── ai/                         RAG assistant: indexing, hybrid search, answers, evaluation
+│   └── eval/                   raw answers and grades of the test questions
 ├── docs/                       schema lock, table reference, rebuild runbook, checksums
 ├── phases/                     one write-up per phase
 ├── .github/workflows/          ci.yml and deploy.yml
 ├── .pre-commit-config.yaml     sqlfluff with the dbt templater, dbt checks
 ├── activate.sh                 loads the virtual environment and .env (Windows Git Bash)
 ├── requirements.txt            CI and Astro dependencies
+├── requirements-ai.txt          optional AI layer dependencies
 └── requirements-local.txt      pinned local environment
 ```
 
@@ -312,6 +315,10 @@ astro dev start
 ```
 
 The UI opens at `http://localhost:8080`. The `snowflake_default` connection lives in the Airflow metadata database, and the runbook explains how to recreate it.
+
+**6. Optional: AI layer**
+
+The documentation assistant needs Ollama with the `llama3.1:8b` model and `requirements-ai.txt`. It is not part of the default rebuild. The steps are in section 9 of [`docs/rebuild_runbook.md`](docs/rebuild_runbook.md).
 
 ---
 
