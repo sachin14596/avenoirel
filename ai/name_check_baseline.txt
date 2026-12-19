@@ -1,0 +1,18 @@
+q01: stg_hotel_reservations=dbt
+q02: room_availability=dbt, stg_ops_room_availability=dbt
+q03: analyst_role=docs, fct_bookings=dbt
+q04: (no snake_case names)
+q05: dim_loyalty_tier=dbt
+q06: fct_revpar_daily=dbt
+q07: (no snake_case names)
+q08: int_loyalty_points_validated=dbt
+q09: analyst_role=docs, dim_guest=dbt
+q10: avenir_member=docs, ota_primary=docs, ota_secondary=docs, rate_channel=dbt
+o01: (no snake_case names)
+o02: (no snake_case names)
+o03: (no snake_case names)
+o04: (no snake_case names)
+o05: (no snake_case names)
+
+answers checked: 15
+names: dbt 9 | docs only 5 | MISSING 0
