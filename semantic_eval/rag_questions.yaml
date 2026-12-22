@@ -1,0 +1,17 @@
+# Ground truth written before the semantic view was added to the assistant corpus.
+# Correct means every must_have fact is stated and nothing contradicts the view definition.
+questions:
+  - id: s01
+    question: How is RevPAR calculated in the hotel performance semantic view?
+    must_have:
+      - room revenue divided by rooms available
+  - id: s02
+    question: How is the cancellation rate defined in the semantic view?
+    must_have:
+      - cancelled bookings divided by all bookings
+      - test and duplicate records are excluded
+  - id: s03
+    question: How does the semantic view count loyalty members by tier?
+    must_have:
+      - each member is counted once
+      - by their latest tier
