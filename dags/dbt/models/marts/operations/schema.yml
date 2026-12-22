@@ -75,6 +75,16 @@ models:
           - not_null
           - accepted_values:
               values: [true, false]
+      - name: is_test_record
+        data_type: boolean
+        description: "True if the reservation is a test record. KPIs exclude it."
+        data_tests:
+          - not_null
+      - name: is_duplicate_reservation
+        data_type: boolean
+        description: "True if the reservation is a duplicate. KPIs exclude it."
+        data_tests:
+          - not_null
       - name: loaded_at
         data_type: timestamp_ltz
         description: "Timestamp when the record was loaded into the mart."

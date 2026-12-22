@@ -1,34 +1,45 @@
-with reservations as(
-    select * from {{ ref('stg_hotel_reservations') }}
+WITH reservations AS (
+    SELECT * FROM {{ ref('stg_hotel_reservations') }}
 ),
-prop as(
-    select * from {{ ref('dim_property') }} where is_current=true
+
+prop AS (
+    SELECT * FROM {{ ref('dim_property') }} WHERE is_current = true
 ),
-folio as(
-    select * from {{ ref('int_booking_payment_reconciliation') }}
+
+folio AS (
+    SELECT * FROM {{ ref('int_booking_payment_reconciliation') }}
 ),
-joined as(
-    select reservations.*, prop.property_key,folio.total_cost_eur from reservations 
-    left join prop on reservations.property_code=prop.property_code
-    left join folio on reservations.CONFIRMATION_NUMBER=folio.CONFIRMATION_NUMBER
+
+joined AS (
+    SELECT
+        reservations.*,
+        prop.property_key,
+        folio.total_cost_eur
+    FROM reservations
+    LEFT JOIN prop ON reservations.property_code = prop.property_code
+    LEFT JOIN folio ON reservations.confirmation_number = folio.confirmation_number
 ),
-bookings as(
-select
-    {{dbt_utils.generate_surrogate_key(['CONFIRMATION_NUMBER'])}} as booking_key,
-    CONFIRMATION_NUMBER,
-    property_key,
-    property_code,
-    guest_profile_id,
-    booking_date,
-    check_in_date,
-    check_out_date,
-    rate_channel,
-    booking_status,
-    datediff(day,check_in_date,check_out_date) as length_of_stay_nights,
-    datediff(day,booking_date,check_in_date) as lead_time_days,
-    total_cost_eur,
-    case when UPPER(rate_channel)='DIRECT' then true else false end as is_direct_booking,
-    current_timestamp(2) as loaded_at
-    from joined
+
+bookings AS (
+    SELECT
+        {{ dbt_utils.generate_surrogate_key(['CONFIRMATION_NUMBER']) }} AS booking_key,
+        confirmation_number,
+        property_key,
+        property_code,
+        guest_profile_id,
+        booking_date,
+        check_in_date,
+        check_out_date,
+        rate_channel,
+        booking_status,
+        datediff(DAY, check_in_date, check_out_date) AS length_of_stay_nights,
+        datediff(DAY, booking_date, check_in_date) AS lead_time_days,
+        total_cost_eur,
+        coalesce(upper(rate_channel) = 'DIRECT', false) AS is_direct_booking,
+        coalesce(is_test_record, false) AS is_test_record,
+        coalesce(is_duplicate_reservation, false) AS is_duplicate_reservation,
+        current_timestamp(2) AS loaded_at
+    FROM joined
 )
-select * from bookings
+
+SELECT * FROM bookings
