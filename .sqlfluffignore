@@ -1,3 +1,4 @@
 dags/dbt/target/
 dags/dbt/dbt_packages/
 dags/dbt/models/semantic/
+scripts/snowflake/07_ai_spend_quota.sql
