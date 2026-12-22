@@ -1,9 +1,11 @@
 WITH points_validated AS (
     SELECT * FROM {{ ref('int_loyalty_points_validated') }}
 ),
+
 prop AS (
     SELECT * FROM {{ ref('dim_property') }} WHERE is_current = TRUE
 ),
+
 joined AS (
     SELECT
         p.*,
@@ -11,6 +13,7 @@ joined AS (
     FROM points_validated AS p
     LEFT JOIN prop AS pr ON p.property_code = pr.property_code
 ),
+
 final AS (
     SELECT
         {{ dbt_utils.generate_surrogate_key(['transaction_id']) }} AS points_earned_key,
@@ -28,4 +31,5 @@ final AS (
     FROM joined
     WHERE is_valid_transaction = TRUE
 )
+
 SELECT * FROM final

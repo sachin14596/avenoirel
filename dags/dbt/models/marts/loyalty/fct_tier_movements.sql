@@ -1,6 +1,7 @@
 WITH tier_movements AS (
     SELECT * FROM {{ ref('int_loyalty_tier_movement') }}
 ),
+
 final AS (
     SELECT
         {{ dbt_utils.generate_surrogate_key(['history_id']) }} AS tier_movement_key,
@@ -17,4 +18,5 @@ final AS (
         CURRENT_TIMESTAMP(2) AS loaded_at
     FROM tier_movements
 )
+
 SELECT * FROM final
