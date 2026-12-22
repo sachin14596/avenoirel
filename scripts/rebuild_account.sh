@@ -19,7 +19,7 @@ if [ -z "${SNOWFLAKE_ACCOUNT:-}" ]; then
 fi
 
 RELEASE_URL="https://github.com/sachin14596/avenoirel/releases/download/raw-v1/avenoirel-raw-v1.zip"
-EXPECTED_BUILD="PASS=368 WARN=2 ERROR=0 SKIP=0 TOTAL=370"
+EXPECTED_BUILD="PASS=371 WARN=2 ERROR=0 SKIP=0 TOTAL=373"
 DBT_ARGS="--project-dir dags/dbt --profiles-dir dags/dbt"
 SQL=scripts/snowflake
 DEV_ENV="SNOWFLAKE_ROLE=DEV_ROLE SNOWFLAKE_DATABASE=AVENOIREL_DEV SNOWFLAKE_WAREHOUSE=AVENOIREL_WH"

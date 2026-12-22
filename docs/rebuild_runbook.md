@@ -158,7 +158,7 @@ Run: `bash scripts/rebuild_account.sh load clone dbt`
 - dbt: `dbt deps`, then `dbt build --exclude-resource-type unit_test` for dev, preprod and prod.
   It took about 3 minutes per target.
 
-Expected for each target: `PASS=368 WARN=2 ERROR=0 SKIP=0 TOTAL=370`. The runner stops if preprod
+Expected for each target: `PASS=371 WARN=2 ERROR=0 SKIP=0 TOTAL=373`. The runner stops if preprod
 or prod differ. The 2 WARN are known data issues: assert_nights_match_stay_dates (86 rows) and
 assert_property_rooms_match_inventory (45 rows). dbt prints 5 "Masked and tagged" lines for
 dim_guest per target.
@@ -180,6 +180,7 @@ Exit code 0 and "All checks passed" means the rebuilt account is proven.
 | Objects per schema (all 3) | RAW 10, STAGING 15, INTERMEDIATE 7, MARTS 12, SNAPSHOT 1, DBT_TEST__AUDIT 2 |
 | dim_guest | 45,000 rows in all 3, 5 columns masked and tagged PII |
 | analyst_role | 12 SELECT on the prod marts, USAGE on prod and prod.marts |
+| Semantic view | analyst_role can query the prod view; the dev, preprod and prod views match the mart SQL |
 | RBAC tests 1 to 4 | pass, each with a positive control |
 
 The RBAC tests are the 3 files in `scripts/snowflake/tests/`. The smoke test runs them part by part.

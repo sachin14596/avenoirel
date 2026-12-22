@@ -114,6 +114,19 @@ report(
     str(usage),
 )
 
+print("\n== Semantic view ==")
+use("ANALYST_ROLE")
+try:
+    value = scalar("SELECT revpar FROM SEMANTIC_VIEW("
+                   "avenoirel_prod.semantic.sem_hotel_performance METRICS daily.revpar)")
+    report("analyst_role reads the prod semantic view", value is not None, str(value))
+except Exception as err:
+    report("analyst_role reads the prod semantic view", False, str(err)[:200])
+for env_name in ("dev", "preprod", "prod"):
+    run = subprocess.run([sys.executable, "semantic_eval/check_view.py", env_name],
+                         capture_output=True, text=True)
+    report(f"{env_name}: semantic view matches mart SQL", run.returncode == 0, run.stdout[-300:])
+
 print("\n== Governance and data, per database (PROD_ROLE) ==")
 use("PROD_ROLE")
 for kind, wanted in (("MASKING POLICIES", "MASK_PII_STRING"), ("TAGS", "DATA_CLASSIFICATION")):

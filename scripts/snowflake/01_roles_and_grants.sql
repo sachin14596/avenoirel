@@ -9,7 +9,7 @@
 --   dev_role      builds in avenoirel_dev only
 --   prod_role     builds in avenoirel_preprod and avenoirel_prod,
 --                 and inherits dev_role and analyst_role
---   analyst_role  reads only the marts schema of avenoirel_prod
+--   analyst_role  reads the marts and the semantic view of avenoirel_prod
 -- =====================================================================
 
 USE ROLE ACCOUNTADMIN;

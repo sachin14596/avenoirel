@@ -1,0 +1,5 @@
+version: 2
+
+models:
+  - name: sem_hotel_performance
+    description: "Semantic view of hotel performance metrics for natural language queries. No guest PII."

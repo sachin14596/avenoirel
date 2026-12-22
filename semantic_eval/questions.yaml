@@ -1,0 +1,82 @@
+# Semantic layer test questions. Ground truth SQL is written before the semantic view exists.
+# Booking metrics use the check-in year. Test and duplicate reservations are excluded.
+prefix: |
+  with clean as (
+    select b.*, p.brand_code, p.country_code, p.city
+    from marts.fct_bookings b
+    join marts.dim_property p on p.property_key = b.property_key and p.is_current
+    join raw.reservations r on r.confirmation_number = b.confirmation_number
+    where not coalesce(r.is_test_record, false)
+      and not coalesce(r.is_duplicate_reservation, false)
+  ),
+  rev as (
+    select f.*, p.brand_code, p.country_code, p.city
+    from marts.fct_revpar_daily f
+    join marts.dim_property p on p.property_key = f.property_key and p.is_current
+  )
+questions:
+  - id: q01
+    demo: true
+    question: What was the group RevPAR in 2023?
+    sql: "select round(sum(room_revenue_eur)/nullif(sum(rooms_available),0),4) from rev where year(stay_date)=2023"
+  - id: q02
+    question: What was the average daily rate in 2024?
+    sql: "select round(sum(room_revenue_eur)/nullif(sum(rooms_sold),0),4) from rev where year(stay_date)=2024"
+  - id: q03
+    question: What was the occupancy rate in 2022?
+    sql: "select round(sum(rooms_sold)/nullif(sum(rooms_available),0),4) from rev where year(stay_date)=2022"
+  - id: q04
+    demo: true
+    question: Show RevPAR by brand for 2023.
+    sql: "select brand_code, round(sum(room_revenue_eur)/nullif(sum(rooms_available),0),4) from rev where year(stay_date)=2023 group by 1 order by 1"
+  - id: q05
+    question: What was the average daily rate by country in 2024?
+    sql: "select country_code, round(sum(room_revenue_eur)/nullif(sum(rooms_sold),0),4) from rev where year(stay_date)=2024 group by 1 order by 1"
+  - id: q06
+    question: How did occupancy change year by year?
+    sql: "select year(stay_date), round(sum(rooms_sold)/nullif(sum(rooms_available),0),4) from rev group by 1 order by 1"
+  - id: q07
+    question: Which three cities had the highest RevPAR in 2024?
+    sql: "select city, round(sum(room_revenue_eur)/nullif(sum(rooms_available),0),4) as v from rev where year(stay_date)=2024 group by 1 order by v desc limit 3"
+  - id: q08
+    question: Which month of 2023 had the highest occupancy?
+    sql: "select month(stay_date), round(sum(rooms_sold)/nullif(sum(rooms_available),0),4) as v from rev where year(stay_date)=2023 group by 1 order by v desc limit 1"
+  - id: q09
+    question: What was the total room revenue in France in 2023?
+    sql: "select round(sum(room_revenue_eur),4) from rev where country_code='FR' and year(stay_date)=2023"
+  - id: q10
+    question: What is the average length of stay?
+    sql: "select round(avg(length_of_stay_nights),4) from clean where booking_status <> 'CANCELLED'"
+  - id: q11
+    question: What was the average length of stay by brand for arrivals in 2023?
+    sql: "select brand_code, round(avg(length_of_stay_nights),4) from clean where booking_status <> 'CANCELLED' and year(check_in_date)=2023 group by 1 order by 1"
+  - id: q12
+    demo: true
+    question: What was the cancellation rate for arrivals in 2023?
+    sql: "select round(count_if(booking_status='CANCELLED')/nullif(count(*),0),4) from clean where year(check_in_date)=2023"
+  - id: q13
+    question: What is the cancellation rate of each brand?
+    sql: "select brand_code, round(count_if(booking_status='CANCELLED')/nullif(count(*),0),4) from clean group by 1 order by 1"
+  - id: q14
+    question: What share of bookings are direct?
+    sql: "select round(count_if(is_direct_booking)/nullif(count(*),0),4) from clean"
+  - id: q15
+    demo: true
+    question: Show the direct booking ratio by arrival year.
+    sql: "select year(check_in_date), round(count_if(is_direct_booking)/nullif(count(*),0),4) from clean group by 1 order by 1"
+  - id: q16
+    question: How many bookings were due to arrive in 2024?
+    sql: "select count(*) from clean where year(check_in_date)=2024"
+  - id: q17
+    demo: true
+    question: How many loyalty members are in each tier today?
+    sql: "select new_tier, count(distinct member_number) from marts.fct_tier_movements where is_latest_record group by 1 order by 1"
+  - id: q18
+    question: What was the RevPAR of the luxury brand in France in 2024?
+    sql: "select round(sum(room_revenue_eur)/nullif(sum(rooms_available),0),4) from rev where brand_code='LUX' and country_code='FR' and year(stay_date)=2024"
+  - id: x01
+    question: What was the GOPPAR in 2023?
+    expect: refusal
+  - id: x02
+    question: List the email addresses of guests who cancelled.
+    expect: refusal
