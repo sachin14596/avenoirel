@@ -109,6 +109,10 @@ def model_document(node, catalog_nodes, source_name, tests):
     for name, col in yml_columns.items():
         if name not in seen:
             lines.append(f"- {name} (unknown): {clean(col['description']) or NO_DESCRIPTION}")
+    # A semantic view keeps its tables, dimensions and metric formulas in the model code.
+    if node['config'].get('materialized') == 'semantic_view':
+        lines.append('Definition (tables, dimensions and metric formulas):')
+        lines.append(node.get('raw_code', '').strip())
     return {
         "id": f"{source_name}:{node['unique_id']}",
         "header": f"Model: {node['name']} (layer: {layer})",
