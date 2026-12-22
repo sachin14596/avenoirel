@@ -82,7 +82,7 @@ jobs:
             dbt build \
               --select state:modified+ \
               --defer \
-              --state prod_manifest/ \
+              --state "$PWD/prod_manifest" \
               --project-dir dags/dbt \
               --profiles-dir dags/dbt
           else
