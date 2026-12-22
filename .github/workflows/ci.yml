@@ -4,6 +4,10 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+  actions: read
+
 jobs:
   dbt_ci:
     runs-on: ubuntu-latest
@@ -65,14 +69,16 @@ jobs:
 
       - name: Download prod manifest
         continue-on-error: true
-        uses: actions/download-artifact@v4
-        with:
-          name: prod-manifest
-          path: prod_manifest/
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          RUN_ID=$(gh run list --workflow deploy.yml --branch main --status success --limit 1 --json databaseId -q '.[0].databaseId')
+          gh run download "$RUN_ID" --name prod-manifest --dir prod_manifest
 
       - name: dbt build - changed models only
         run: |
           if [ -f prod_manifest/manifest.json ]; then
+            echo "slim_ci: prod manifest found"
             dbt build \
               --select state:modified+ \
               --defer \
@@ -80,6 +86,7 @@ jobs:
               --project-dir dags/dbt \
               --profiles-dir dags/dbt
           else
+            echo "slim_ci: no manifest, full build"
             dbt build \
               --project-dir dags/dbt \
               --profiles-dir dags/dbt
