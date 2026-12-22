@@ -47,3 +47,8 @@ models:
       core:
         +materialized: table
         +tags: ["core"]
+    semantic:
+      +schema: semantic
+      +materialized: semantic_view
+      +copy_grants: true
+      +tags: ["semantic"]
