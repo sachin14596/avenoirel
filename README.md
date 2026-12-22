@@ -38,7 +38,7 @@ AVENOIREL models 60,300 synthetic Opera PMS-style reservations, 78,241 folios an
 | 4.5 Hardening | Data contracts, unit tests, reconciliation tests, protected `main` | Built |
 | 5 Governance and Security | Role hierarchy, dynamic masking, classification tags, RBAC tests, rebuild kit | Built |
 | 6 AI Layer | RAG assistant over the dbt metadata and documentation (ChromaDB, local Ollama model) | Built, accuracy gate not met |
-| 7 Semantic Layer | Snowflake Semantic View and Cortex Analyst | Planned |
+| 7 Semantic Layer | Semantic view over the marts with 7 governed metrics | Built, natural language not connected |
 | 8 Polish and Portfolio | Elementary observability, lint as a blocking check, money as `NUMBER(18,2)` | Planned |
 
 Each finished phase has a write-up in [`phases/`](phases/) covering what was built, why, the trade-offs, and the challenges met on the way.
@@ -67,7 +67,7 @@ flowchart TB
     LOAD --> RAW
     MART --> ANA["ANALYST_ROLE<br/>reads prod marts, PII masked"]
     MART -.-> AI["Phase 6: RAG assistant over dbt metadata and docs"]
-    MART -.-> SEM["Planned: Phase 7 Semantic View and Cortex Analyst"]
+    MART --> SEM["Semantic view: 7 metrics, prod read by ANALYST_ROLE"]
 ```
 
 Airflow and GitHub Actions build these layers. Their flow is in the next diagram.
@@ -333,11 +333,11 @@ The documentation assistant needs Ollama with the `llama3.1:8b` model and `requi
 - The AI assistant did not reach its accuracy gate: 6 of the 10 test questions are answered fully right, the target was 8. Causes and fixes tried are in [`phases/Phase_6.md`](phases/Phase_6.md).
 - The AI assistant runs on a local 8B model through Ollama. It answers questions about the dbt metadata and documentation, not about the rows in the marts.
 - All data is synthetic, so business impact is shown through correctness and governance, not real revenue.
+- The semantic view is not connected to a natural language service, because the trial account does not allow the AI functions. Details are in [`phases/Phase_7.md`](phases/Phase_7.md).
+- Occupancy and RevPAR totals are unrealistically low, because the synthetic data has few room nights compared with the rooms available.
 
 ---
 
 ## Roadmap
-
-**Phase 7: Semantic Layer.** A Snowflake Semantic View over the marts so that Cortex Analyst can answer KPI questions in natural language from one governed definition of each metric.
 
 **Phase 8: Polish and Portfolio.** Elementary observability, lint as a blocking CI check, money as `NUMBER(18,2)`, cleanup of old SQL style violations and a final documentation pass.
