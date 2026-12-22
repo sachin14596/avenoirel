@@ -3,7 +3,8 @@ WITH reservations AS (
 ),
 
 prop AS (
-    SELECT * FROM {{ ref('dim_property') }} WHERE is_current = true
+    SELECT * FROM {{ ref('dim_property') }}
+    WHERE is_current = true
 ),
 
 folio AS (

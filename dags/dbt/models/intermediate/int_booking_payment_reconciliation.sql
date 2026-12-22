@@ -55,10 +55,14 @@ final AS (
         payment_gap_eur,
         has_payment_mismatch,
         PERCENT_RANK()
-            OVER (ORDER BY payment_gap_eur ASC)
+            OVER (
+                ORDER BY payment_gap_eur ASC
+            )
             AS payment_gap_percentile,
         CUME_DIST()
-            OVER (ORDER BY payment_gap_eur ASC)
+            OVER (
+                ORDER BY payment_gap_eur ASC
+            )
             AS payment_gap_cumulative
     FROM aggregation
 )

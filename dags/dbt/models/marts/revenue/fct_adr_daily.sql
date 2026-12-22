@@ -3,7 +3,8 @@ WITH revenue_by_property_daily AS (
 ),
 
 dim_prop AS (
-    SELECT * FROM {{ ref('dim_property') }} WHERE is_current = true
+    SELECT * FROM {{ ref('dim_property') }}
+    WHERE is_current = true
 ),
 
 joined AS (

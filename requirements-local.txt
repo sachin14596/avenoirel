@@ -9,8 +9,8 @@ python-dotenv==1.0.1
 PyYAML==6.0.2
 Faker==33.1.0
 pre-commit==3.8.0
-sqlfluff==3.2.5
-sqlfluff-templater-dbt==3.2.5
+sqlfluff==3.3.1
+sqlfluff-templater-dbt==3.3.1
 # Installed locally, not needed for a rebuild:
 # black==26.5.1
 # shandy-sqlfmt==0.32.0

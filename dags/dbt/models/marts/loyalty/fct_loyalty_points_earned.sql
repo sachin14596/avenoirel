@@ -3,7 +3,8 @@ WITH points_validated AS (
 ),
 
 prop AS (
-    SELECT * FROM {{ ref('dim_property') }} WHERE is_current = TRUE
+    SELECT * FROM {{ ref('dim_property') }}
+    WHERE is_current = TRUE
 ),
 
 joined AS (
