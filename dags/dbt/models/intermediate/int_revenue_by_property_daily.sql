@@ -68,10 +68,10 @@ final AS (
         a.ooo_rooms,
         a.rooms_available,
         n.rooms_sold,
-        n.room_revenue_eur,
-        ROUND(n.room_revenue_eur / NULLIF(n.rooms_sold, 0), 2) AS avg_daily_rate_eur,
-        ROUND(n.rooms_sold / NULLIF(a.rooms_available, 0) * 1.0, 4) AS occupancy_rate,
-        ROUND(n.room_revenue_eur / NULLIF(a.rooms_available, 0), 2) AS revpar_eur
+        n.room_revenue_eur::NUMBER(18, 6) AS room_revenue_eur,
+        ROUND(n.room_revenue_eur / NULLIF(n.rooms_sold, 0), 2)::NUMBER(18, 2) AS avg_daily_rate_eur,
+        ROUND(n.room_revenue_eur / NULLIF(a.rooms_available, 0), 2)::NUMBER(18, 2) AS revpar_eur,
+        ROUND(n.rooms_sold / NULLIF(a.rooms_available, 0) * 1.0, 4) AS occupancy_rate
     FROM availability_by_property AS a
     INNER JOIN nightly_sales AS n
         ON

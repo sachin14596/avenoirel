@@ -126,10 +126,10 @@ models:
         data_type: number(18,0)
         description: "Sold rooms: CHECKED_IN, CHECKED_OUT and NO_SHOW stays. Cancelled bookings, test records and duplicates are excluded."
       - name: room_revenue_eur
-        data_type: float
+        data_type: number(18,6)
         description: "Room revenue in EUR. Each stay's room folio is spread evenly across its nights."
       - name: avg_daily_rate_eur
-        data_type: float
+        data_type: number(18,2)
         description: "ADR in EUR: room revenue divided by rooms sold. NULL when no rooms were sold."
       - name: occupancy_rate
         data_type: number(26,4)
@@ -140,7 +140,7 @@ models:
               config:
                 store_failures: true
       - name: revpar_eur
-        data_type: float
+        data_type: number(18,2)
         description: "Revenue Per Available Room in EUR."
         data_tests:
           - not_null
@@ -194,10 +194,10 @@ models:
         data_type: number(18,0)
         description: "Sold rooms: CHECKED_IN, CHECKED_OUT and NO_SHOW stays. Cancelled bookings, test records and duplicates are excluded."
       - name: room_revenue_eur
-        data_type: float
+        data_type: number(18,6)
         description: "Room revenue in EUR. Each stay's room folio is spread evenly across its nights."
       - name: avg_daily_rate_eur
-        data_type: float
+        data_type: number(18,2)
         description: "Average Daily Rate in EUR. Room revenue divided by rooms sold. NULL when no rooms were sold."
         data_tests:
           - dbt_utils.expression_is_true:

@@ -13,11 +13,11 @@ joined AS (
         r.booking_status,
         r.total_cost,
         r.local_currency,
-        CASE
+        ROUND(CASE
             WHEN r.local_currency = 'GBP' THEN r.total_cost * 1.17
             WHEN r.local_currency = 'AED' THEN r.total_cost * 0.25
             ELSE r.total_cost
-        END AS total_cost_eur,
+        END, 2)::NUMBER(18, 2) AS total_cost_eur,
         SUM(f.amount_eur) AS total_paid_eur
     FROM reservations AS r
     LEFT JOIN folios AS f ON r.confirmation_number = f.confirmation_number
