@@ -52,3 +52,6 @@ models:
       +materialized: semantic_view
       +copy_grants: true
       +tags: ["semantic"]
+      +post-hook:
+        - "{% if target.name == 'prod' %}GRANT USAGE ON SCHEMA {{ this.database }}.{{ this.schema }} TO ROLE analyst_role{% endif %}"
+        - "{% if target.name == 'prod' %}GRANT SELECT ON SEMANTIC VIEW {{ this }} TO ROLE analyst_role{% endif %}"
