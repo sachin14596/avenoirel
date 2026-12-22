@@ -11,7 +11,7 @@ renamed AS (
         reason_group::VARCHAR AS reason_group,
         days_before_checkin::INTEGER AS days_before_checkin,
         cancellation_window::VARCHAR AS cancellation_window,
-        revenue_at_risk::FLOAT AS revenue_at_risk,
+        revenue_at_risk::NUMBER(18, 2) AS revenue_at_risk,
         currency_code::VARCHAR AS currency_code
     FROM source
     WHERE cancellation_id IS NOT NULL

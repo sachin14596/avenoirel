@@ -1,19 +1,19 @@
 repos:
   - repo: https://github.com/sqlfluff/sqlfluff
-    rev: 3.2.5
+    rev: 3.3.1
     hooks:
       - id: sqlfluff-lint
         args: [--dialect, snowflake, --templater, dbt]
         exclude: '^scripts/snowflake/'
         additional_dependencies:
-          - sqlfluff-templater-dbt==3.2.5
+          - sqlfluff-templater-dbt==3.3.1
           - dbt-core==1.8.8
           - dbt-snowflake==1.8.4
       - id: sqlfluff-fix
         args: [--templater, dbt]
         exclude: '^scripts/snowflake/'
         additional_dependencies:
-          - sqlfluff-templater-dbt==3.2.5
+          - sqlfluff-templater-dbt==3.3.1
           - dbt-core==1.8.8
           - dbt-snowflake==1.8.4
 

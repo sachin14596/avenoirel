@@ -1,9 +1,12 @@
 WITH cancellations AS (
     SELECT * FROM {{ ref('int_booking_cancellation_signals') }}
 ),
+
 prop AS (
-    SELECT * FROM {{ ref('dim_property') }} WHERE is_current = TRUE
+    SELECT * FROM {{ ref('dim_property') }}
+    WHERE is_current = TRUE
 ),
+
 joined AS (
     SELECT
         c.*,
@@ -11,6 +14,7 @@ joined AS (
     FROM cancellations AS c
     LEFT JOIN prop AS p ON c.property_code = p.property_code
 ),
+
 final AS (
     SELECT
         {{ dbt_utils.generate_surrogate_key(['confirmation_number']) }} AS cancellation_key,
@@ -28,9 +32,10 @@ final AS (
         cancellation_window,
         is_last_minute,
         is_direct_booking,
-        revenue_at_risk                                                AS revenue_at_risk_local,
+        revenue_at_risk AS revenue_at_risk_local,
         local_currency,
-        CURRENT_TIMESTAMP(2)                                           AS loaded_at
+        CURRENT_TIMESTAMP(2) AS loaded_at
     FROM joined
 )
+
 SELECT * FROM final

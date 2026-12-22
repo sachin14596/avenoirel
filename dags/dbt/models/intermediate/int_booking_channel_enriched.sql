@@ -22,13 +22,15 @@ joined AS (
         c.rate_category,
         c.description AS rate_description,
         FIRST_VALUE(r.rate_channel) OVER (
-            PARTITION BY r.guest_profile_id ORDER BY r.booking_date ASC
+            PARTITION BY r.guest_profile_id
+            ORDER BY r.booking_date ASC
         ) AS first_booking_channel,
         COUNT(r.confirmation_number) OVER (
             PARTITION BY r.guest_profile_id
         ) AS guest_booking_count,
         ROW_NUMBER() OVER (
-            PARTITION BY r.guest_profile_id ORDER BY r.booking_date
+            PARTITION BY r.guest_profile_id
+            ORDER BY r.booking_date
         ) = 1 AS is_first_booking
     FROM reservations AS r
     LEFT JOIN rate_codes AS c ON r.rate_code = c.rate_code

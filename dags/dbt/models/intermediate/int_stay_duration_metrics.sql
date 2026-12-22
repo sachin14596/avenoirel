@@ -43,13 +43,21 @@ joined AS (
             OVER (PARTITION BY r.property_code)
             AS avg_los_by_property,
         SUM(r.total_cost)
-            OVER (PARTITION BY r.guest_profile_id ORDER BY r.booking_date)
+            OVER (
+                PARTITION BY r.guest_profile_id
+                ORDER BY r.booking_date
+            )
             AS running_revenue_by_guest,
         RANK()
-            OVER (PARTITION BY r.property_code ORDER BY r.total_cost DESC)
+            OVER (
+                PARTITION BY r.property_code
+                ORDER BY r.total_cost DESC
+            )
             AS property_booking_rank,
         NTILE(4)
-            OVER (ORDER BY DATEDIFF(DAY, r.booking_date, r.check_in_date))
+            OVER (
+                ORDER BY DATEDIFF(DAY, r.booking_date, r.check_in_date)
+            )
             AS lead_time_quartile
     FROM reservations AS r
     INNER JOIN properties AS p ON r.property_code = p.property_code

@@ -53,11 +53,11 @@
 |---|---|---|---|---|
 | guest_profile_id | VARCHAR | No | PK | Unique guest profile — format GSTPRF-00000001 |
 | title | VARCHAR | Yes | | Salutation — Mr, Mrs, Ms, Dr, Prof |
-| first_name | VARCHAR | No | | Guest first name — PII, masked in non-prod |
-| last_name | VARCHAR | No | | Guest last name — PII, masked in non-prod |
-| email | VARCHAR | Yes | | Guest email — PII, masked in non-prod |
-| phone | VARCHAR | Yes | | Guest phone — PII, masked in non-prod |
-| address | VARCHAR | Yes | | Guest address — PII, masked in non-prod |
+| first_name | VARCHAR | No | | Guest first name — PII, masked by role in marts |
+| last_name | VARCHAR | No | | Guest last name — PII, masked by role in marts |
+| email | VARCHAR | Yes | | Guest email — PII, masked by role in marts |
+| phone | VARCHAR | Yes | | Guest phone — PII, masked by role in marts |
+| address | VARCHAR | Yes | | Guest address — PII, masked by role in marts |
 | nationality_code | VARCHAR | Yes | | ISO 3-letter nationality code |
 | is_avenir_member | BOOLEAN | No | | Whether guest is enrolled in AVENIR Rewards |
 | has_invalid_name | BOOLEAN | No | | Ground truth — M1 fake/joke name flag |

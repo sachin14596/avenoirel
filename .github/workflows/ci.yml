@@ -1,8 +1,12 @@
-name: CI — dbt Slim CI
+name: CI - dbt Slim CI
 
 on:
   pull_request:
     branches: [main]
+
+permissions:
+  contents: read
+  actions: read
 
 jobs:
   dbt_ci:
@@ -19,10 +23,6 @@ jobs:
 
       - name: Install dependencies
         run: pip install -r requirements.txt --break-system-packages
-
-      - name: SQLFluff lint
-        continue-on-error: true
-        run: sqlfluff lint dags/dbt/models --dialect snowflake
 
       - name: Create dbt profiles.yml
         run: |
@@ -46,6 +46,16 @@ jobs:
       - name: dbt deps
         run: dbt deps --project-dir dags/dbt --profiles-dir dags/dbt
 
+      - name: SQLFluff lint (blocking)
+        run: sqlfluff lint dags/dbt/models dags/dbt/tests --templater dbt
+        env:
+          SNOWFLAKE_ACCOUNT: ${{ secrets.SNOWFLAKE_ACCOUNT }}
+          SNOWFLAKE_USER: ${{ secrets.SNOWFLAKE_USER }}
+          SNOWFLAKE_PASSWORD: ${{ secrets.SNOWFLAKE_PASSWORD }}
+          SNOWFLAKE_WAREHOUSE: ${{ secrets.SNOWFLAKE_WAREHOUSE }}
+          SNOWFLAKE_DATABASE: ${{ secrets.SNOWFLAKE_DATABASE }}
+          SNOWFLAKE_ROLE: ${{ secrets.SNOWFLAKE_ROLE }}
+
       - name: dbt parse
         run: dbt parse --project-dir dags/dbt --profiles-dir dags/dbt
         env:
@@ -59,21 +69,24 @@ jobs:
 
       - name: Download prod manifest
         continue-on-error: true
-        uses: actions/download-artifact@v4
-        with:
-          name: prod-manifest
-          path: prod_manifest/
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          RUN_ID=$(gh run list --workflow deploy.yml --branch main --status success --limit 1 --json databaseId -q '.[0].databaseId')
+          gh run download "$RUN_ID" --name prod-manifest --dir prod_manifest
 
-      - name: dbt build — changed models only
+      - name: dbt build - changed models only
         run: |
           if [ -f prod_manifest/manifest.json ]; then
+            echo "slim_ci: prod manifest found"
             dbt build \
               --select state:modified+ \
               --defer \
-              --state prod_manifest/ \
+              --state "$PWD/prod_manifest" \
               --project-dir dags/dbt \
               --profiles-dir dags/dbt
           else
+            echo "slim_ci: no manifest, full build"
             dbt build \
               --project-dir dags/dbt \
               --profiles-dir dags/dbt

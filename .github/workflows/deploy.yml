@@ -1,4 +1,4 @@
-name: Deploy — dbt Production Build
+name: Deploy - dbt Production Build
 
 on:
   push:
@@ -42,7 +42,7 @@ jobs:
       - name: dbt deps
         run: dbt deps --project-dir dags/dbt --profiles-dir dags/dbt
 
-      - name: dbt build — full run
+      - name: dbt build - full run
         run: |
           dbt build \
             --exclude-resource-type unit_test \
@@ -75,4 +75,4 @@ jobs:
       # NOTE: In production, the next step would be:
       # astro deploy --dags -f ${{ secrets.DEPLOYMENT_ID }}
       # This requires an Astronomer Cloud deployment.
-      # Documented as portfolio constraint — architecture is production-ready.
+      # Documented as portfolio constraint - architecture is production-ready.

@@ -1,19 +1,24 @@
-with revenue_by_property_daily as(
-    select * from {{ ref('int_revenue_by_property_daily') }}
+WITH revenue_by_property_daily AS (
+    SELECT * FROM {{ ref('int_revenue_by_property_daily') }}
 ),
 
-dim_prop as(
-    select * from {{ ref('dim_property') }} where is_current=true
+dim_prop AS (
+    SELECT * FROM {{ ref('dim_property') }}
+    WHERE is_current = true
 ),
 
-joined as(
-    select rp.*,p.property_key from revenue_by_property_daily as rp 
-    left join dim_prop as p on rp.property_code=p.property_code 
-    
+joined AS (
+    SELECT
+        rp.*,
+        p.property_key
+    FROM revenue_by_property_daily AS rp
+    LEFT JOIN dim_prop AS p ON rp.property_code = p.property_code
+
 ),
-revpar as(
-    select
-        {{ dbt_utils.generate_surrogate_key(['property_code', 'stay_date']) }} as revpar_key,
+
+revpar AS (
+    SELECT
+        {{ dbt_utils.generate_surrogate_key(['property_code', 'stay_date']) }} AS revpar_key,
         property_key,
         property_code,
         stay_date,
@@ -25,10 +30,12 @@ revpar as(
         avg_daily_rate_eur,
         occupancy_rate,
         revpar_eur,
-        CURRENT_TIMESTAMP(2) as loaded_at
-    from joined
+        CURRENT_TIMESTAMP(2) AS loaded_at
+    FROM joined
 ),
-final as(
-    select * from revpar
+
+final AS (
+    SELECT * FROM revpar
 )
-select * from final
+
+SELECT * FROM final
