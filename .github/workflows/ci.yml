@@ -1,4 +1,4 @@
-name: CI — dbt Slim CI
+name: CI - dbt Slim CI
 
 on:
   pull_request:
@@ -19,10 +19,6 @@ jobs:
 
       - name: Install dependencies
         run: pip install -r requirements.txt --break-system-packages
-
-      - name: SQLFluff lint
-        continue-on-error: true
-        run: sqlfluff lint dags/dbt/models --dialect snowflake
 
       - name: Create dbt profiles.yml
         run: |
@@ -46,6 +42,16 @@ jobs:
       - name: dbt deps
         run: dbt deps --project-dir dags/dbt --profiles-dir dags/dbt
 
+      - name: SQLFluff lint (blocking)
+        run: sqlfluff lint dags/dbt/models dags/dbt/tests --templater dbt
+        env:
+          SNOWFLAKE_ACCOUNT: ${{ secrets.SNOWFLAKE_ACCOUNT }}
+          SNOWFLAKE_USER: ${{ secrets.SNOWFLAKE_USER }}
+          SNOWFLAKE_PASSWORD: ${{ secrets.SNOWFLAKE_PASSWORD }}
+          SNOWFLAKE_WAREHOUSE: ${{ secrets.SNOWFLAKE_WAREHOUSE }}
+          SNOWFLAKE_DATABASE: ${{ secrets.SNOWFLAKE_DATABASE }}
+          SNOWFLAKE_ROLE: ${{ secrets.SNOWFLAKE_ROLE }}
+
       - name: dbt parse
         run: dbt parse --project-dir dags/dbt --profiles-dir dags/dbt
         env:
@@ -64,7 +70,7 @@ jobs:
           name: prod-manifest
           path: prod_manifest/
 
-      - name: dbt build — changed models only
+      - name: dbt build - changed models only
         run: |
           if [ -f prod_manifest/manifest.json ]; then
             dbt build \
