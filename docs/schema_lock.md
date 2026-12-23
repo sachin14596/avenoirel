@@ -91,11 +91,11 @@
 | confirmation_number | VARCHAR | No | PK | 9-digit numeric Opera confirmation number |
 | property_code | VARCHAR | No | FK → properties | Property where reservation is held |
 | guest_profile_id | VARCHAR | No | FK → guests | Guest making the reservation |
-| room_type_id | VARCHAR | No | FK → room_types | Room type booked |
+| room_type_id | VARCHAR | No | FK → room_types | Room type actually assigned, matches `room_number`. Higher than booked for an upgrade, same as booked before arrival |
 | room_type_booked | VARCHAR | No | | Room type code at time of booking |
-| room_type_to_charge | VARCHAR | No | | Room type code for billing — same unless upgraded |
-| was_upgraded | BOOLEAN | No | | True when room_type_booked != room_type_to_charge |
-| room_number | VARCHAR | Yes | | Physical room number assigned at check-in |
+| room_type_to_charge | VARCHAR | No | | Room type code billed — always the room type booked |
+| was_upgraded | BOOLEAN | No | | True when the code in room_type_id differs from room_type_booked |
+| room_number | VARCHAR | Yes | | Physical room number assigned at check-in, null before arrival (CONFIRMED, CANCELLED, NO_SHOW) |
 | rate_code | VARCHAR | No | | Opera rate code — FLRA3, RA1, ARA1 etc |
 | rate_channel | VARCHAR | No | | Derived channel — DIRECT, OTA_PRIMARY, OTA_SECONDARY, AVENIR_MEMBER etc |
 | rate_flexibility | VARCHAR | No | | Derived flexibility — FLEXIBLE, SEMI_FLEX, SAVER, ADVANCE_SAVER |

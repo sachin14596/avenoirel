@@ -223,10 +223,10 @@ all day — checking guests in, modifying bookings, processing cancellations.
 | `confirmation_number` | VARCHAR | `483920175` | 9-digit unique Opera confirmation number. Given to guest at booking. |
 | `property_code` | VARCHAR | `LUX-FR-001` | Which hotel this booking is for. |
 | `guest_profile_id` | VARCHAR | `GSTPRF-00000001` | Which guest made this booking. |
-| `room_type_id` | VARCHAR | `LUX-FR-001-DLX-KNG` | Which room type was booked. |
+| `room_type_id` | VARCHAR | `LUX-FR-001-DLX-KNG` | Room type actually assigned, matches the block of `room_number`. Higher than `room_type_booked` for an upgrade. Same as booked while the guest has not arrived (CONFIRMED, CANCELLED, NO_SHOW). |
 | `room_type_booked` | VARCHAR | `DLX-KNG` | Room type code at time of booking. |
-| `room_type_to_charge` | VARCHAR | `STE-JNR` | Room type for billing — different if guest was upgraded. |
-| `was_upgraded` | BOOLEAN | `true` | True when room_type_booked != room_type_to_charge. |
+| `room_type_to_charge` | VARCHAR | `DLX-KNG` | Room type billed. Always the room type booked, an upgrade is free. |
+| `was_upgraded` | BOOLEAN | `true` | True when the code in `room_type_id` differs from `room_type_booked` (guest got a higher room). |
 | `room_number` | VARCHAR | `412` | Physical room assigned at check-in. Null before arrival. |
 | `rate_code` | VARCHAR | `FLRA3` | Opera rate code. Encodes channel, flexibility, breakfast. |
 | `rate_channel` | VARCHAR | `OTA_PRIMARY` | Derived — which channel this booking came through. |
