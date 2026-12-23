@@ -5,10 +5,12 @@ Loads raw CSVs into Snowflake avenoirel_dev.raw schema.
 Uses snowflake-connector-python with pandas for bulk load.
 
 Usage:
-    python scripts/load_to_snowflake.py
+    python scripts/load_to_snowflake.py              # loads data/raw (raw-v1)
+    python scripts/load_to_snowflake.py data/raw_v2  # loads another folder, pass it explicitly
 """
 
 import os
+import sys
 import pandas as pd
 from pathlib import Path
 from dotenv import load_dotenv
@@ -18,7 +20,11 @@ from snowflake.connector.pandas_tools import write_pandas
 # Load environment variables
 load_dotenv()
 
-RAW_DIR = Path("data/raw")
+RAW_DIR = Path(sys.argv[1] if len(sys.argv) > 1 else "data/raw")
+
+# Code columns that are VARCHAR in docs/schema_lock.md. Read them as text, otherwise a blank value turns the
+# whole column into float (room_number 101 becomes 101.0) and a leading zero (reason_code 01) would be lost.
+TEXT_COLUMNS = {"room_number": str, "card_last4": str, "reason_code": str}
 
 # Tables to load — in dependency order
 TABLES = [
@@ -68,7 +74,7 @@ def load_table(conn, table_name: str):
         return False
 
     print(f"  Loading {table_name}...", end=" ")
-    df = pd.read_csv(csv_path)
+    df = pd.read_csv(csv_path, dtype=TEXT_COLUMNS)
 
     # Snowflake column names must be uppercase
     df.columns = [c.upper() for c in df.columns]
@@ -94,6 +100,7 @@ def main():
     print("\nAVENOIREL — Snowflake Raw Data Loader")
     print("=" * 45)
     print(f"Target: {os.environ['SNOWFLAKE_DATABASE']}.{os.environ['SNOWFLAKE_SCHEMA']}")
+    print(f"Source folder: {RAW_DIR}")
     print("=" * 45 + "\n")
 
     missing = [t for t in TABLES if not (RAW_DIR / f"{t}.csv").exists()]
