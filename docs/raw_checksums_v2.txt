@@ -1,0 +1,10 @@
+428d40904c485b160f00a7f544dc0e5e *data/raw_v2/avenir_members.csv
+58017d6b5db166bbf5600d68c2c9ca9d *data/raw_v2/avenir_points_transactions.csv
+001a90d4e768103698a2db09b6dfd8b3 *data/raw_v2/avenir_tier_history.csv
+61fc51c11be6a990b96f65450b2a67de *data/raw_v2/cancellations.csv
+978e19daf4296fe487b6a5949a0567af *data/raw_v2/folios.csv
+97821ddda8c27f30eedaebfcf19d957a *data/raw_v2/guests.csv
+f7a06f341de56464942230d190bf03e7 *data/raw_v2/properties.csv
+6cd2a4096425dc5128e57d2a0cc97e4b *data/raw_v2/reservations.csv
+5776169e7b505237d752acd56a2dffe8 *data/raw_v2/room_availability.csv
+80a338fed18d545381fb242865e09ca5 *data/raw_v2/room_types.csv

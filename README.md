@@ -2,7 +2,7 @@
 
 **A hotel-group analytics platform on Snowflake, dbt Core, Airflow and GitHub Actions: from messy raw bookings to trusted, governed KPIs (RevPAR, ADR, occupancy).**
 
-AVENOIREL models 60,300 synthetic Opera PMS-style reservations, 78,241 folios and a loyalty programme through a tested, layered dbt project. Releases are gated by CI, pipelines run on Airflow with Cosmos, and guest personal data is masked by role. Everything is rebuildable from code and a frozen data set.
+AVENOIREL models 812,924 synthetic Opera PMS-style reservations, 1,235,841 folios and a loyalty programme through a tested, layered dbt project. Releases are gated by CI, pipelines run on Airflow with Cosmos, and guest personal data is masked by role. Everything is rebuildable from code and a fixed, checksummed data set.
 
 > All data is synthetic. No real guest, property or booking data is used anywhere in this repository.
 
@@ -52,7 +52,7 @@ Each finished phase has a write-up in [`phases/`](phases/) covering what was bui
 ```mermaid
 flowchart TB
     subgraph SRC["1. Source and load"]
-        CSV["10 frozen CSV files<br/>raw-v1, MD5 verified"] --> LOAD["Python loader<br/>stamps _LOADED_AT in UTC"]
+        CSV["10 CSV files<br/>raw-v2, MD5 verified"] --> LOAD["Python loader<br/>stamps _LOADED_AT in UTC"]
     end
 
     subgraph SF["2. Snowflake: the same layers in dev, preprod and prod"]
@@ -105,22 +105,24 @@ flowchart LR
 
 ## Data model
 
-Ten raw tables, built from a frozen set of CSV files. Column names are in [`docs/schema_lock.md`](docs/schema_lock.md) and business meaning is in [`docs/raw_tables_reference.md`](docs/raw_tables_reference.md).
+Ten raw tables, built from a fixed set of CSV files (raw-v2, the default; the first data set raw-v1 stays available). Column names are in [`docs/schema_lock.md`](docs/schema_lock.md) and business meaning is in [`docs/raw_tables_reference.md`](docs/raw_tables_reference.md).
 
 | Raw table | Rows | What it holds |
 |---|---|---|
 | `properties` | 50 | Hotel master data |
 | `room_types` | 305 | Room types per property |
-| `guests` | 45,000 | Guest profiles (contains personal data) |
-| `reservations` | 60,300 | Bookings with status, dates and channel |
-| `folios` | 78,241 | Charges per reservation |
-| `cancellations` | 14,034 | Cancelled bookings and reasons |
+| `guests` | 203,234 | Guest profiles (contains personal data) |
+| `reservations` | 812,924 | Bookings with status, dates and channel |
+| `folios` | 1,235,841 | Charges per reservation |
+| `cancellations` | 150,622 | Cancelled bookings and reasons |
 | `room_availability` | 334,280 | Daily inventory per property and room type |
-| `avenir_members` | 29,173 | Loyalty members |
-| `avenir_points_transactions` | 30,343 | Loyalty points earned and redeemed |
-| `avenir_tier_history` | 45,190 | Loyalty tier changes over time |
+| `avenir_members` | 85,435 | Loyalty members |
+| `avenir_points_transactions` | 536,037 | Loyalty points earned and redeemed |
+| `avenir_tier_history` | 111,671 | Loyalty tier changes over time |
 
 The data is deliberately messy: duplicate reservations, test records, nights that disagree with stay dates, and negative availability. Each issue carries a ground-truth flag so that tests can prove it was handled.
+
+**raw-v2** is correct as hotel data, not only good for three KPIs. About 1,770 rooms in 50 hotels, stays are allocated against the real room inventory (out of order rooms first), no property night is above 100% occupancy, prices are set in EUR by brand, room type, season, weekday, rate flexibility and channel and then converted, and every status follows the as-of date 2024-12-31. Group occupancy is 62.1%, 66.1% and 67.5% in 2022, 2023 and 2024, ADR is EUR 120, 133 and 138. A validator (`scripts/validate_data_v2.py`) checks 99 rules on the clean data (0 violations) and 108 on the raw data, where only the injected messiness may break a rule and the injected counts must be exact. raw-v1 (60,300 reservations, 50 hotels, about 1.4% occupancy) stays reproducible with `RAW_VERSION=v1`.
 
 **dbt layers** (29 models in total, plus 5 seeds and 1 snapshot)
 
@@ -235,7 +237,7 @@ Every DAG runs a `source_freshness` task first, then a Cosmos `DbtTaskGroup` tha
 | Role-based masking, not environment-based | The same table behaves correctly for every consumer in every environment. |
 | Governance objects in their own `governance` schema | dbt rebuilds cannot touch the policy or the tag. |
 | Sources read their database from `target.database` | The chosen dbt target decides both where models build and where they read. A prod build can never read dev raw. |
-| Frozen raw data, never regenerated | Every rebuild starts from the same 10 files, verified by checksum. |
+| Fixed raw data | Every rebuild starts from the same 10 files, generated from a fixed seed or downloaded from the release, verified by checksum. |
 | Numbered, idempotent SQL scripts for all Snowflake setup | A new account is rebuilt from code, not by hand in a console. |
 | Money kept as `FLOAT` | Documented trade-off. Converting to `NUMBER(18,2)` is planned for Phase 8. |
 
@@ -256,6 +258,9 @@ A lesson that shaped the rebuild kit: a column that had once been added by hand 
 ├── scripts/
 │   ├── generate_data.py        synthetic data generator (used once to create raw-v1)
 │   ├── validate_data.py        checks the generated data
+│   ├── generate_data_v2.py     generator of raw-v2 (config in generator_config_v2.yaml)
+│   ├── validate_data_v2.py     checks raw-v2: 99 rules on clean, 108 on raw data
+│   ├── profile_data_v2.py      occupancy, ADR and RevPAR by year, quarter, brand, country
 │   ├── load_to_snowflake.py    loads the CSVs into raw and stamps _LOADED_AT
 │   ├── snowflake/              numbered SQL scripts 00 to 06 and tests/ (RBAC tests)
 │   ├── rebuild_account.sh      one command to rebuild a Snowflake account
@@ -300,7 +305,7 @@ bash scripts/rebuild_account.sh
 
 On macOS or Linux, activate the virtual environment and export the variables from `.env` yourself, because `activate.sh` points at the Windows `.venv/Scripts` folder.
 
-The runner executes these steps in order and stops at the first failure: `data` (downloads the frozen CSVs from the `raw-v1` release and verifies checksums), `sql` (scripts 00 to 06), `load`, `clone`, `dbt` (build on dev, preprod and prod) and `smoke`. You can run a single step, for example `bash scripts/rebuild_account.sh smoke`. The full procedure is in [`docs/rebuild_runbook.md`](docs/rebuild_runbook.md).
+The runner executes these steps in order and stops at the first failure: `data` (generates the raw-v2 CSVs when they are missing, verifies the checksums and runs the validator; `RAW_VERSION=v1` downloads the frozen raw-v1 release instead), `sql` (scripts 00 to 06), `load`, `clone`, `dbt` (build on dev, preprod and prod) and `smoke`. You can run a single step, for example `bash scripts/rebuild_account.sh smoke`. The full procedure is in [`docs/rebuild_runbook.md`](docs/rebuild_runbook.md).
 
 **4. Work with dbt directly**
 
