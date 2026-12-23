@@ -1,0 +1,3 @@
+# Elementary report tool (edr). Keep it in its own venv, it brings a newer dbt:
+# python -m venv .venv-edr && .venv-edr/Scripts/python -m pip install -r requirements-edr.txt
+elementary-data[snowflake]==0.26.2
