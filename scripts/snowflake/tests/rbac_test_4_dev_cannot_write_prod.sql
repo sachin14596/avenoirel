@@ -17,7 +17,7 @@ CREATE OR REPLACE TEMPORARY TABLE avenoirel_dev.dev_sachin.rbac_test_4_control (
 INSERT INTO avenoirel_dev.dev_sachin.rbac_test_4_control VALUES (1);
 SELECT COUNT(*) AS sandbox_rows FROM avenoirel_dev.dev_sachin.rbac_test_4_control;
 
--- PART 4B: control, the prod table exists (expected: 60300)
+-- PART 4B: control, the prod table exists (expected: the reservations row count, 812924 for raw-v2, 60300 for raw-v1)
 USE ROLE PROD_ROLE;
 USE SECONDARY ROLES NONE;
 USE WAREHOUSE AVENOIREL_WH;

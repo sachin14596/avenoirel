@@ -6,7 +6,7 @@
 -- so that each role is tested alone.
 -- =====================================================================
 
--- PART 2A: control, analyst_role can read dim_guest (expected: 45000)
+-- PART 2A: control, analyst_role can read dim_guest (expected: the guests row count, 203234 for raw-v2, 45000 for raw-v1)
 USE ROLE ANALYST_ROLE;
 USE SECONDARY ROLES NONE;
 USE WAREHOUSE AVENOIREL_WH;

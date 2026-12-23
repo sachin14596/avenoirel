@@ -9,13 +9,13 @@
 -- would not prove what analyst_role alone can do.
 -- =====================================================================
 
--- PART 1: control, the object exists (expected: 60300)
+-- PART 1: control, the object exists (expected: the reservations row count, 812924 for raw-v2, 60300 for raw-v1)
 USE ROLE PROD_ROLE;
 USE SECONDARY ROLES NONE;
 USE WAREHOUSE AVENOIREL_WH;
 SELECT COUNT(*) AS reservations_rows FROM avenoirel_prod.raw.reservations;
 
--- PART 2: control, analyst_role and the warehouse work (expected: 60300)
+-- PART 2: control, analyst_role and the warehouse work (expected: the same count, fct_bookings keeps every reservation)
 USE ROLE ANALYST_ROLE;
 USE SECONDARY ROLES NONE;
 USE WAREHOUSE AVENOIREL_WH;
