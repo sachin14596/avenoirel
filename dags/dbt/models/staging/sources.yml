@@ -30,7 +30,7 @@ sources:
         loaded_at_field: _loaded_at
 
       - name: reservations
-        description: Core reservation records from Opera — 60K bookings across 3 years including deliberate messiness.
+        description: Core reservation records from Opera, about 813,000 bookings over 3 years including deliberate messiness.
         loaded_at_field: _loaded_at
 
       - name: folios

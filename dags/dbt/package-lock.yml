@@ -3,4 +3,6 @@ packages:
     version: 1.4.1
   - package: Snowflake-Labs/dbt_semantic_view
     version: 1.0.6
-sha1_hash: 8106045a66c41f5f289ae6bf8e51510e4724e6e2
+  - package: elementary-data/elementary
+    version: 0.26.1
+sha1_hash: dd17d4f7cd353653cc40f2aa78f3210f34d60f0c

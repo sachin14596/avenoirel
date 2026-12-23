@@ -14,7 +14,7 @@ taught is in section 8.
 0. Local machine
 1. Snowflake trial account
 2. Snowflake scripts 00 to 06
-3. Frozen raw data
+3. Raw data (raw-v2, and raw-v1 for a rollback)
 4. Load, clone and dbt build
 5. Smoke test
 6. GitHub secrets, CI and Airflow
@@ -121,30 +121,43 @@ Check:
   Enterprise: create a new trial (section 1).
 - The smoke test (section 5) repeats all of this.
 
-## 3. Frozen raw data
+## 3. Raw data (raw-v2, and raw-v1 for a rollback)
 
-Why: a rebuild never regenerates data. The 10 CSVs of version raw-v1 are the golden copy.
-They are synthetic (Faker). Never put real or live guest data here.
+Why: every rebuild loads the same data. There are two versions, both synthetic (Faker). Never put real
+or live guest data here.
 
-Where it lives: GitHub Release `raw-v1` (asset `avenoirel-raw-v1.zip`), a private backup and one
-copy outside the machine.
+- raw-v2 (default, `RAW_VERSION=v2`): 10 CSVs in `data/raw_v2/`. They come from `scripts/generate_data_v2.py`
+  with the seed in `scripts/generator_config_v2.yaml`. The same seed gives identical files on any machine,
+  and `docs/raw_checksums_v2.txt` proves it. They are also published as GitHub Release `raw-v2` (asset
+  `avenoirel-raw-v2.zip`).
+- raw-v1 (`RAW_VERSION=v1`): the first data set, frozen. GitHub Release `raw-v1` (asset
+  `avenoirel-raw-v1.zip`), a private backup and one copy outside the machine. It was made once by
+  `scripts/generate_data.py` (seed 42). The generator of raw-v2 never writes into `data/raw/` or `data/clean/`.
 
 Run (automatic): `bash scripts/rebuild_account.sh data`
-It downloads the zip when `data/raw/` holds fewer than 10 CSVs, then runs
-`md5sum -c docs/raw_checksums.txt`.
+- v2: generates the CSVs when `data/raw_v2/` holds fewer than 10, then runs
+  `md5sum -c docs/raw_checksums_v2.txt` and `python scripts/validate_data_v2.py raw`.
+- v1: downloads the zip when `data/raw/` holds fewer than 10 CSVs, then runs
+  `md5sum -c docs/raw_checksums.txt`.
 
-Run (manual alternative):
-`curl -fL -o raw-v1.zip https://github.com/sachin14596/avenoirel/releases/download/raw-v1/avenoirel-raw-v1.zip`
-`python -m zipfile -e raw-v1.zip .` then `md5sum -c docs/raw_checksums.txt`
+Run (manual alternative for v2):
+`curl -fL -o raw-v2.zip https://github.com/sachin14596/avenoirel/releases/download/raw-v2/avenoirel-raw-v2.zip`
+`python -m zipfile -e raw-v2.zip .` then `md5sum -c docs/raw_checksums_v2.txt`
+(the manual alternative for v1 is the same with `raw-v1` and `docs/raw_checksums.txt`)
 
-Check: all 10 files say OK. If one does not, stop: do not load.
+Check: all 10 files say OK and the validator ends with `RESULT: PASS`. If one does not, stop: do not load.
 
-If the data ever has to change: generate new CSVs with `scripts/generate_data.py` (seed 42), publish
-them as release `raw-v2`, write a new checksum file, and update this runbook and the smoke test
-numbers together.
+If the data ever has to change again: make a new version (a new generator or config, a new folder), publish it
+as a new release, write a new checksum file, and update this runbook and the smoke test numbers together.
 
-Note: `docs/raw_checksums.txt` must keep LF line endings (`.gitattributes` has `*.txt text eol=lf`),
-otherwise `md5sum -c` fails on Windows.
+Go back to raw-v1: `RAW_VERSION=v1 bash scripts/rebuild_account.sh data load clone dbt smoke`.
+One thing does not come back by itself: the dbt snapshot `snap_hotel_properties` keeps the room counts of the
+data that was loaded when it first ran (same property codes and the same created_at, so the timestamp strategy
+sees no change). After switching the data version, drop the snapshot table in that database before the dbt
+step, or restore it from the `RAW_V1_BACKUP` schema when one was made. A fresh account has no such problem.
+
+Note: `docs/raw_checksums.txt` and `docs/raw_checksums_v2.txt` must keep LF line endings (`.gitattributes` has
+`*.txt text eol=lf`), otherwise `md5sum -c` fails on Windows.
 
 ## 4. Load, clone and dbt build
 
@@ -152,22 +165,26 @@ Run: `bash scripts/rebuild_account.sh load clone dbt`
 
 - load: the loader runs as DEV_ROLE into `AVENOIREL_DEV.RAW`. The runner sets role, database,
   warehouse and the schema (upper case `RAW`) itself. Dev owns the tables and PROD_ROLE reads them
-  through the role hierarchy. The loader exits with an error if a CSV is missing or a table fails.
+  through the role hierarchy. The runner passes the data folder to the loader (`data/raw_v2` for v2, `data/raw` for v1). The loader exits with an error if a CSV is missing or a table fails.
 - clone: script 05 as PROD_ROLE clones the 10 raw tables (zero copy, table by table) into preprod
   and prod.
 - dbt: `dbt deps`, then `dbt build --exclude-resource-type unit_test` for dev, preprod and prod.
-  It took about 3 minutes per target.
+  It took 3.5 to 4 minutes per target with raw-v2 (measured: 3m40, 3m51, 3m32).
 
-Expected for each target: `PASS=371 WARN=2 ERROR=0 SKIP=0 TOTAL=373`. The runner stops if preprod
-or prod differ. The 2 WARN are known data issues: assert_nights_match_stay_dates (86 rows) and
-assert_property_rooms_match_inventory (45 rows). dbt prints 5 "Masked and tagged" lines for
-dim_guest per target.
+Expected for each target with raw-v2: `PASS=402 WARN=1 ERROR=0 SKIP=0 TOTAL=403` (the 9 unit tests are
+excluded, the Elementary models are included). The runner stops if preprod or prod differ. The 1 WARN is
+a known data issue: assert_nights_match_stay_dates (1,336 rows, the sold reservations among the 1,625
+rows of the invalid date injection M8). assert_property_rooms_match_inventory passes because the room
+types add up to the property rooms. dbt prints 5 "Masked and tagged" lines for dim_guest per target.
+The raw-v1 value in the runner (371 and 373) was measured before the Elementary package was added and
+has not been measured again.
 
 Check: the smoke test (section 5) compares the raw row counts and the object counts.
 
 ## 5. Smoke test
 
-Run: `python scripts/smoke_test.py` (or `bash scripts/rebuild_account.sh smoke`).
+Run: `python scripts/smoke_test.py` (or `bash scripts/rebuild_account.sh smoke`). `RAW_VERSION=v2` is the
+default, `RAW_VERSION=v1` expects the raw-v1 numbers (they are in the script).
 Exit code 0 and "All checks passed" means the rebuilt account is proven.
 
 | Check | Expected |
@@ -176,9 +193,9 @@ Exit code 0 and "All checks passed" means the rebuilt account is proven.
 | Warehouse | AVENOIREL_WH X-Small, auto-suspend 60, query acceleration false, monitor AVENOIREL_MONITOR |
 | Roles | dev_role and analyst_role granted to prod_role, the admin user holds all 3 roles |
 | Governance | mask_pii_string and data_classification in all 3 databases, owner DEV_ROLE in dev, PROD_ROLE in preprod and prod |
-| Raw rows (all 3 databases) | properties 50, room_types 305, guests 45,000, avenir_members 29,173, reservations 60,300, folios 78,241, cancellations 14,034, room_availability 334,280, avenir_points_transactions 30,343, avenir_tier_history 45,190 |
+| Raw rows (all 3 databases) | raw-v2: properties 50, room_types 305, guests 203,234, avenir_members 85,435, reservations 812,924, folios 1,235,841, cancellations 150,622, room_availability 334,280, avenir_points_transactions 536,037, avenir_tier_history 111,671 (raw-v1: 50, 305, 45,000, 29,173, 60,300, 78,241, 14,034, 334,280, 30,343, 45,190) |
 | Objects per schema (all 3) | RAW 10, STAGING 15, INTERMEDIATE 7, MARTS 12, SNAPSHOT 1, DBT_TEST__AUDIT 2 |
-| dim_guest | 45,000 rows in all 3, 5 columns masked and tagged PII |
+| dim_guest | 203,234 rows in all 3 (45,000 with raw-v1), 5 columns masked and tagged PII |
 | analyst_role | 12 SELECT on the prod marts, USAGE on prod and prod.marts |
 | Semantic view | analyst_role can query the prod view; the dev, preprod and prod views match the mart SQL |
 | RBAC tests 1 to 4 | pass, each with a positive control |

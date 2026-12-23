@@ -11,8 +11,8 @@ SELECT revpar FROM SEMANTIC_VIEW(avenoirel_prod.semantic.sem_hotel_performance M
   WHERE daily.stay_year = 2023)
 ```
 
-- Answer: `[[1.9208]]`
-- Expected: `[[1.9208]]`
+- Answer: `[[87.6979]]`
+- Expected: `[[87.6979]]`
 - Result: PASS
 
 ## q04: Show RevPAR by brand for 2023.
@@ -22,8 +22,8 @@ SELECT brand_name, revpar FROM SEMANTIC_VIEW(avenoirel_prod.semantic.sem_hotel_p
   DIMENSIONS hotels.brand_name METRICS daily.revpar WHERE daily.stay_year = 2023)
 ```
 
-- Answer: `[['ECO', 0.7409], ['LUX', 5.7554], ['MID', 1.1629], ['PRE', 1.8616]]`
-- Expected: `[['ECO', 0.7409], ['LUX', 5.7554], ['MID', 1.1629], ['PRE', 1.8616]]`
+- Answer: `[['ECO', 46.3613], ['LUX', 197.6906], ['MID', 72.2556], ['PRE', 104.6759]]`
+- Expected: `[['ECO', 46.3613], ['LUX', 197.6906], ['MID', 72.2556], ['PRE', 104.6759]]`
 - Result: PASS
 
 ## q12: What was the cancellation rate for arrivals in 2023?
@@ -33,8 +33,8 @@ SELECT cancellation_rate FROM SEMANTIC_VIEW(avenoirel_prod.semantic.sem_hotel_pe
   METRICS bookings.cancellation_rate WHERE bookings.check_in_year = 2023)
 ```
 
-- Answer: `[[0.2058]]`
-- Expected: `[[0.2058]]`
+- Answer: `[[0.1655]]`
+- Expected: `[[0.1655]]`
 - Result: PASS
 
 ## q15: Show the direct booking ratio by arrival year.
@@ -44,8 +44,8 @@ SELECT check_in_year, direct_booking_ratio FROM SEMANTIC_VIEW(avenoirel_prod.sem
   DIMENSIONS bookings.check_in_year METRICS bookings.direct_booking_ratio)
 ```
 
-- Answer: `[[2022.0, 0.368], [2023.0, 0.3651], [2024.0, 0.3658]]`
-- Expected: `[[2022.0, 0.368], [2023.0, 0.3651], [2024.0, 0.3658]]`
+- Answer: `[[2021.0, 0.2254], [2022.0, 0.2597], [2023.0, 0.2611], [2024.0, 0.2586], [2025.0, 0.2612]]`
+- Expected: `[[2021.0, 0.2254], [2022.0, 0.2597], [2023.0, 0.2611], [2024.0, 0.2586], [2025.0, 0.2612]]`
 - Result: PASS
 
 ## q17: How many loyalty members are in each tier today?
@@ -55,8 +55,8 @@ SELECT loyalty_tier, member_count FROM SEMANTIC_VIEW(avenoirel_prod.semantic.sem
   DIMENSIONS members.loyalty_tier METRICS members.member_count)
 ```
 
-- Answer: `[['CLASSIC', 11958.0], ['DIAMOND', 1425.0], ['GOLD', 5669.0], ['PLATINUM', 2864.0], ['SILVER', 7257.0]]`
-- Expected: `[['CLASSIC', 11958.0], ['DIAMOND', 1425.0], ['GOLD', 5669.0], ['PLATINUM', 2864.0], ['SILVER', 7257.0]]`
+- Answer: `[['CLASSIC', 77382.0], ['DIAMOND', 227.0], ['GOLD', 1259.0], ['PLATINUM', 455.0], ['SILVER', 6112.0]]`
+- Expected: `[['CLASSIC', 77382.0], ['DIAMOND', 227.0], ['GOLD', 1259.0], ['PLATINUM', 455.0], ['SILVER', 6112.0]]`
 - Result: PASS
 
 Total: 5 of 5 match.

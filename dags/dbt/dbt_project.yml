@@ -18,10 +18,18 @@ seeds:
     +schema: staging
     +quote_columns: false
 
+# Needed by Elementary on dbt 1.8+ so that it can record test results
+flags:
+  require_explicit_package_overrides_for_builtin_materializations: false
+
 vars:
+  # Never copy failing rows into the Elementary tables, they can hold guest data
+  test_sample_row_count: 0
   env: "{{ env_var('DBT_ENV', 'dev') }}"
 
 models:
+  elementary:
+    +schema: elementary
   avenoirel:
     staging:
       +schema: staging

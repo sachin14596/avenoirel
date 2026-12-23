@@ -32,3 +32,10 @@ dags/dbt/.user.yml
 .astro/
 airflow_settings.yaml
 include/
+
+# Elementary report tool and its output
+.venv-edr/
+edr_target/
+data/raw_v2/
+data/clean_v2/
+data/generation_report_v2.json

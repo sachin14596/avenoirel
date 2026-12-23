@@ -219,7 +219,7 @@ models:
               to: ref('stg_guests')
               field: guest_profile_id
       - name: room_type_id
-        description: "Room type booked. System generated — never null."
+        description: "Room type actually assigned, matches the room_number block. Higher than room_type_booked for an upgrade. System generated — never null."
         data_tests:
           - not_null
       - name: room_type_booked
@@ -227,15 +227,15 @@ models:
         data_tests:
           - not_null
       - name: room_type_to_charge
-        description: "Room type code for billing — same as booked unless upgraded."
+        description: "Room type code billed — always the room type booked, an upgrade is free."
         data_tests:
           - not_null
       - name: was_upgraded
-        description: "True when room_type_booked differs from room_type_to_charge."
+        description: "True when the code in room_type_id differs from room_type_booked."
         data_tests:
           - not_null
       - name: room_number
-        description: "Physical room number assigned at check-in. May be null before arrival."
+        description: "Physical room number assigned at check-in. Null before arrival (CONFIRMED, CANCELLED, NO_SHOW)."
       - name: rate_code
         description: "Opera rate code — FLRA3, RA1, ARA1 etc."
         data_tests:
