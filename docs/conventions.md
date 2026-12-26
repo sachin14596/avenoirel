@@ -9,6 +9,7 @@ Naming, column and code standards for this repository. This is a technical refer
 | Staging | `staging` | view | Rename, cast and filter null keys. No business logic. One model per raw table. |
 | Intermediate | `intermediate` | view | Business logic, joins and KPI calculation. |
 | Marts | `marts/<domain>` | table | Business-ready facts and dimensions, organised by domain: `core`, `revenue`, `operations`, `loyalty`. |
+| Semantic | `semantic` | semantic view | One governed definition of each KPI on top of the marts. |
 
 Seeds land in the staging schema. Snapshots live in the `snapshot` schema. Each database (dev, preprod, prod) has the schemas raw, staging, intermediate, marts, snapshot and dbt_test__audit, plus a separate governance schema for masking policies and tags.
 
@@ -41,7 +42,7 @@ Every DAG carries three tags: `owner`, `domain` and `criticality`.
 | Rates | Suffix `_rate` | `occupancy_rate` |
 | Personal data (PII) | Prefix `guest_`, which also avoids reserved words | `guest_email` |
 
-Money columns are stored as FLOAT. This is a documented tradeoff, not an oversight.
+Money is an exact decimal from staging onwards: `NUMBER(18,2)`, and `NUMBER(18,6)` for `room_revenue_eur`, which splits a stay over its nights. Raw stays FLOAT.
 
 ## 4. SQL rules
 
