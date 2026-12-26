@@ -38,49 +38,88 @@ models:
         description: "Human-readable tier description."
         data_tests:
           - not_null
+      - name: created_at
+        description: "Timestamp when dbt built the row. Not a business date."
   - name: fct_loyalty_points_earned
     description: "One row per valid loyalty points transaction with status and reward points split."
     columns:
       - name: points_earned_key
+        description: "Surrogate key: hash of transaction_id."
         data_tests:
           - unique
           - not_null
       - name: transaction_id
+        description: "Natural key of the points transaction."
         data_tests:
           - unique
           - not_null
       - name: member_number
+        description: "AVENIR Rewards member who earned the points."
         data_tests:
           - not_null
       - name: transaction_type
+        description: "Earning activity: STAY, DINING, PARTNER or SHOPPING."
         data_tests:
           - not_null
       - name: status_points
+        description: "Status points earned. They count toward the tier."
         data_tests:
           - not_null
       - name: reward_points
+        description: "Reward points earned. They can be redeemed."
         data_tests:
           - not_null
+      - name: property_key
+        description: "Foreign key to dim_property (current record)."
+      - name: property_code
+        description: "Natural key of the property where the points were earned."
+      - name: confirmation_number
+        description: "Opera confirmation number of the stay linked to the points."
+      - name: transaction_date
+        description: "Date the points were posted. Points posted before check-out are filtered out as invalid."
+      - name: tier_at_earn
+        description: "Tier of the member when the points were earned."
+      - name: loaded_at
+        description: "Timestamp when the record was loaded into the mart."
 
   - name: fct_tier_movements
     description: "One row per loyalty tier change event per member."
     columns:
       - name: tier_movement_key
+        description: "Surrogate key: hash of history_id."
         data_tests:
           - unique
           - not_null
       - name: history_id
+        description: "Natural key of the tier history record."
         data_tests:
           - unique
           - not_null
       - name: member_number
+        description: "AVENIR Rewards member the event belongs to."
         data_tests:
           - not_null
       - name: change_type
+        description: "Type of event: NEW_MEMBER, UPGRADE, DOWNGRADE or RETAINED."
         data_tests:
           - not_null
           - accepted_values:
               values: ['UPGRADE', 'DOWNGRADE', 'RETAINED', 'NEW_MEMBER']
       - name: effective_date
+        description: "Date the tier event took effect."
         data_tests:
           - not_null
+      - name: previous_tier
+        description: "Tier before the event. Null for NEW_MEMBER events."
+      - name: new_tier
+        description: "Tier after the event. Same as previous_tier for RETAINED events."
+      - name: status_points_at_change
+        description: "Status points balance of the member at the event."
+      - name: days_at_tier
+        description: "Days since the previous tier event of the member. Null for the first event."
+      - name: next_tier
+        description: "New tier of the next event of the member. Null for the latest event."
+      - name: is_latest_record
+        description: "True for the most recent tier event of the member. Filter on it to get the current tier."
+      - name: loaded_at
+        description: "Timestamp when the record was loaded into the mart."

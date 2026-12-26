@@ -89,29 +89,60 @@ models:
         data_type: timestamp_ltz
         description: "Timestamp when the record was loaded into the mart."
   - name: fct_cancellations
-    description: "One row per cancellation with reason, timing window, and revenue at risk."
+    description: "One row per cancelled or no-show booking, with reason, timing window and revenue at risk. Test records and duplicates are not filtered out."
     columns:
       - name: cancellation_key
+        description: "Surrogate key: hash of confirmation_number."
         data_tests:
           - unique
           - not_null
       - name: confirmation_number
+        description: "Opera confirmation number of the booking."
         data_tests:
           - unique
           - not_null
       - name: property_key
+        description: "Foreign key to dim_property (current record)."
         data_tests:
           - not_null
       - name: cancellation_window
+        description: "Days before check-in as a bucket: SAME_DAY 0, LAST_MINUTE 1 to 3, SHORT 4 to 14, MEDIUM 15 to 30, ADVANCE more than 30."
         data_tests:
           - not_null
           - accepted_values:
               values: ['SAME_DAY', 'SHORT', 'MEDIUM', 'ADVANCE', 'LAST_MINUTE']
       - name: reason_group
+        description: "Group of the reason code: GUEST_INITIATED, HOTEL_INITIATED, NO_SHOW, DUPLICATE, GROUP or SYSTEM."
         data_tests:
           - not_null
           - accepted_values:
               values: ['GUEST_INITIATED', 'HOTEL_INITIATED', 'NO_SHOW', 'DUPLICATE', 'GROUP', 'SYSTEM']
+      - name: property_code
+        description: "Natural key of the property."
+      - name: booking_date
+        description: "Date the booking was made."
+      - name: check_in_date
+        description: "Planned arrival date."
+      - name: cancellation_date
+        description: "Date of the cancellation. For a no-show it is the arrival date."
+      - name: rate_channel
+        description: "Channel attribute of the rate code. Do not use it to find direct bookings, use is_direct_booking."
+      - name: market_segment
+        description: "Market segment derived from the rate code."
+      - name: reason_code
+        description: "Opera cancellation reason code."
+      - name: days_before_checkin
+        description: "Days between the cancellation and the planned arrival."
+      - name: is_last_minute
+        description: "Yes or No as text. Yes when days_before_checkin is 3 or less, so SAME_DAY is included."
+      - name: is_direct_booking
+        description: "True when no travel agent is on the booking, so no third party commission is due. Same rule as fct_bookings."
+      - name: revenue_at_risk_local
+        description: "Total cost of the lost booking in local currency. Do not sum across currencies."
+      - name: local_currency
+        description: "Currency code of revenue_at_risk_local."
+      - name: loaded_at
+        description: "Timestamp when the record was loaded into the mart."
 
   - name: fct_occupancy_daily
     description: "One row per property per date with room availability and occupancy rate."

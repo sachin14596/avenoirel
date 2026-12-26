@@ -17,8 +17,8 @@ their location, brand, capacity, and facilities.
 In Opera Cloud, this is called the "Property Configuration" — set up once
 when a hotel joins the group and updated when facilities change.
 
-**Real world equivalent:** Accor's property master data in Opera Cloud.
-Every Sofitel, Novotel, Ibis in the network has one record here.
+**Real world equivalent:** a hotel group's property master data in Opera Cloud.
+Every hotel in the network has one record here.
 
 **One row = one hotel property.**
 
@@ -138,11 +138,11 @@ In Opera Cloud, this is the "Guest Profile" module — the central CRM of the PM
 |---|---|---|---|
 | `guest_profile_id` | VARCHAR | `GSTPRF-00000001` | Unique Opera profile ID. System generated. Never changes. |
 | `title` | VARCHAR | `Mr` | Salutation. Manually entered at check-in or from OTA. |
-| `first_name` | VARCHAR | `James` | Guest first name. PII — masked in non-prod. |
-| `last_name` | VARCHAR | `Wilson` | Guest last name. PII — masked in non-prod. |
-| `email` | VARCHAR | `j.wilson@email.com` | Guest email. PII. Often missing for OTA bookings — OTA keeps it. |
-| `phone` | VARCHAR | `+44 7700 900123` | Guest phone. PII. Often missing for OTA bookings. |
-| `address` | VARCHAR | `14 Baker Street, London` | Guest address. PII. Often incomplete. |
+| `first_name` | VARCHAR | `James` | Guest first name. PII, masked by role in marts. |
+| `last_name` | VARCHAR | `Wilson` | Guest last name. PII, masked by role in marts. |
+| `email` | VARCHAR | `j.wilson@email.com` | Guest email. PII. May be missing or a dummy address. |
+| `phone` | VARCHAR | `+44 7700 900123` | Guest phone. PII. May be missing. |
+| `address` | VARCHAR | `14 Baker Street, London` | Guest address. PII. May be missing. |
 | `nationality_code` | VARCHAR | `GBR` | ISO 3-letter nationality. Used for tourism reporting. |
 | `is_avenir_member` | BOOLEAN | `true` | Whether guest is in the loyalty programme. |
 | `has_invalid_name` | BOOLEAN | `false` | Ground truth flag — M1 fake name injected deliberately. |
@@ -160,19 +160,22 @@ The loyalty programme builds on top of guest profiles — every AVENIR member
 has a guest profile. OTA bookings create "thin" profiles with minimal data
 because OTAs protect guest data — a key reason hotels push for direct bookings.
 
+**Limit of the synthetic data:** missing and dummy guest details are injected at random,
+so OTA and direct guests show the same gaps here. Do not use this data to compare them.
+
 ---
 
 ## Table: avenir_members
 
 ### What is this table?
 
-The loyalty programme membership table. Not all guests are members — roughly
-65% in our dataset. Members earn points on stays, which count toward tier status.
+The loyalty programme membership table. Not all guests are members — about
+42% in raw-v2 (65% in raw-v1). Members earn points on stays, which count toward tier status.
 
 In real hotel groups, this data lives in a separate loyalty platform —
 not Opera itself. Opera and the loyalty system sync via API after checkout.
 
-**Real world equivalent:** Accor ALL (Accor Live Limitless) programme database.
+**Real world equivalent:** a hotel group's loyalty programme database.
 In our simulation this is called AVENIR Rewards.
 
 **One row = one loyalty programme membership.**
@@ -181,7 +184,7 @@ In our simulation this is called AVENIR Rewards.
 
 | Column | Data Type | Example | What it means |
 |---|---|---|---|
-| `member_number` | VARCHAR | `ALL-0000000001` | Unique membership number. Format mirrors Accor ALL numbers. |
+| `member_number` | VARCHAR | `ALL-0000000001` | Unique membership number. |
 | `guest_profile_id` | VARCHAR | `GSTPRF-00000001` | Links to the guest profile. One member = one guest. |
 | `current_tier` | VARCHAR | `GOLD` | Current tier — CLASSIC, SILVER, GOLD, PLATINUM, DIAMOND. |
 | `join_date` | DATE | `2020-05-01` | When guest enrolled in the programme. |
@@ -244,7 +247,7 @@ all day — checking guests in, modifying bookings, processing cancellations.
 | `total_cost` | FLOAT | `555.00` | nightly_rate × nights. |
 | `local_currency` | VARCHAR | `EUR` | Currency of this booking. |
 | `travel_agent` | VARCHAR | `Booking.com` | OTA name. Blank for direct bookings. |
-| `tars_external_ref` | VARCHAR | `4839201750@001` | TARS reference — Accor's central reservation system ref for OTA bookings. |
+| `tars_external_ref` | VARCHAR | `4839201750@001` | TARS reference — the central reservation system ref for OTA bookings. |
 | `gds_record_locator` | VARCHAR | `ABCD1234` | GDS locator for corporate/group bookings. |
 | `is_direct_booking` | BOOLEAN | `false` | True when travel_agent is blank. Key metric for distribution strategy. |
 | `member_number` | VARCHAR | `ALL-0000000001` | AVENIR member number if guest is a member. |
@@ -406,7 +409,7 @@ checkout in real programmes.
 Status Points and Reward Points are completely separate currencies with different
 earning rates, accumulation rules, and redemption mechanisms.
 
-**Real world equivalent:** Accor ALL programme points ledger.
+**Real world equivalent:** a hotel loyalty programme's points ledger.
 
 **One row = one points posting transaction.**
 
@@ -432,10 +435,10 @@ finalise the folio (all charges settled) before posting points. If points posted
 at check-in, a guest could check out early or dispute charges after points were
 already awarded.
 
-DINING and PARTNER transactions come from Accor's broader ecosystem —
+DINING and PARTNER transactions come from the group's broader ecosystem —
 restaurants, Europcar rentals, airport transfers. These earn Reward Points
-but typically not Status Points. This is how Accor differentiates the
-two currencies in practice.
+but typically not Status Points. This is how the
+two currencies are kept apart in practice.
 
 ---
 
@@ -447,7 +450,7 @@ Every time a member's tier changes — upgrade, downgrade, new member enrollment
 a record is created. This allows tracking of loyalty programme health over time:
 are members progressing upward or churning?
 
-**Real world equivalent:** Accor ALL tier change audit log.
+**Real world equivalent:** a hotel loyalty programme's tier change audit log.
 
 **One row = one tier change event.**
 
