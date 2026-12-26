@@ -2,27 +2,29 @@
 
 **A hotel-group analytics platform on Snowflake, dbt Core, Airflow and GitHub Actions: from messy raw bookings to trusted, governed KPIs (RevPAR, ADR, occupancy).**
 
-AVENOIREL models 812,924 synthetic Opera PMS-style reservations, 1,235,841 folios and a loyalty programme through a tested, layered dbt project. Releases are gated by CI, pipelines run on Airflow with Cosmos, and guest personal data is masked by role. Everything is rebuildable from code and a fixed, checksummed data set.
+AVENOIREL is built on the structure of OPERA Cloud, the hotel property management system (PMS) used at the front desk. It models 812,924 synthetic reservations, 1,235,841 folios and a loyalty programme through a tested, layered dbt project. Releases are gated by CI, pipelines run on Airflow with Cosmos, and guest personal data is masked by role. Everything is rebuildable from code and a fixed, checksummed data set.
 
-> All data is synthetic. No real guest, property or booking data is used anywhere in this repository.
+> All data is synthetic. No real guest, property or booking data is used anywhere in this repository. This is an independent portfolio project.
 
 ---
 
 ## Contents
 
 1. [Project status](#project-status)
-2. [Architecture](#architecture)
-3. [Data model](#data-model)
-4. [KPIs and business rules](#kpis-and-business-rules)
-5. [Data quality and testing](#data-quality-and-testing)
-6. [Orchestration](#orchestration)
-7. [CI/CD](#cicd)
-8. [Governance and security](#governance-and-security)
-9. [Key design decisions](#key-design-decisions)
-10. [Repository layout](#repository-layout)
-11. [How to run it](#how-to-run-it)
-12. [Known limitations](#known-limitations)
-13. [Roadmap](#roadmap)
+2. [Tech stack](#tech-stack)
+3. [Architecture](#architecture)
+4. [Data model](#data-model)
+5. [KPIs and business rules](#kpis-and-business-rules)
+6. [Semantic layer](#semantic-layer)
+7. [Data quality and testing](#data-quality-and-testing)
+8. [Orchestration](#orchestration)
+9. [CI/CD](#cicd)
+10. [Governance and security](#governance-and-security)
+11. [Key design decisions](#key-design-decisions)
+12. [Repository layout](#repository-layout)
+13. [How to run it](#how-to-run-it)
+14. [Known limitations](#known-limitations)
+15. [Possible next steps](#possible-next-steps)
 
 ---
 
@@ -30,7 +32,7 @@ AVENOIREL models 812,924 synthetic Opera PMS-style reservations, 1,235,841 folio
 
 | Phase | What it adds | Status |
 |---|---|---|
-| 0 Foundation | Snowflake setup, frozen raw data, loader, three environments | Built |
+| 0 Foundation | Snowflake setup, synthetic raw data, loader, three environments | Built |
 | 1 Staging | 10 staging views and 5 seeds | Built |
 | 2 Intermediate | 7 business-logic views, revenue per property per day | Built |
 | 3 Marts | Fact and dimension marts, SCD Type 2 property history | Built |
@@ -39,9 +41,24 @@ AVENOIREL models 812,924 synthetic Opera PMS-style reservations, 1,235,841 folio
 | 5 Governance and Security | Role hierarchy, dynamic masking, classification tags, RBAC tests, rebuild kit | Built |
 | 6 AI Layer | RAG assistant over the dbt metadata and documentation (ChromaDB, local Ollama model) | Built, accuracy gate not met |
 | 7 Semantic Layer | Semantic view over the marts with 7 governed metrics | Built, natural language not connected |
-| 8 Polish and Portfolio | Elementary observability, lint as a blocking check, money as `NUMBER(18,2)` | Planned |
+| 8 Polish and Portfolio | Realistic data set (raw-v2), exact decimals for money, blocking SQL lint, Elementary observability, one definition of direct booking | Built |
 
-Each finished phase has a write-up in [`phases/`](phases/) covering what was built, why, the trade-offs, and the challenges met on the way.
+Each phase has a write-up in [`phases/`](phases/) covering what was built, why, the trade-offs, and the challenges met on the way.
+
+---
+
+## Tech stack
+
+| Area | Tool and version |
+|---|---|
+| Warehouse | Snowflake Enterprise, AWS Frankfurt |
+| Transformation | dbt Core (1.8.8 locally, 1.9.5 in CI) with `dbt_utils` 1.4.1 |
+| Orchestration | Airflow 3 on Astro Runtime 3.0-6, Astronomer Cosmos 1.16.0 |
+| CI/CD | GitHub Actions, SQLFluff 3.3.1, pre-commit |
+| Observability | Elementary 0.26.1 |
+| Semantic layer | Snowflake semantic view, built with `dbt_semantic_view` 1.0.6 |
+| AI assistant | ChromaDB 0.5.20, sentence-transformers 3.3.1, Ollama with `llama3.1:8b` |
+| Scripts | Python 3.12, Bash |
 
 ---
 
@@ -52,7 +69,8 @@ Each finished phase has a write-up in [`phases/`](phases/) covering what was bui
 ```mermaid
 flowchart TB
     subgraph SRC["1. Source and load"]
-        CSV["10 CSV files<br/>raw-v2, MD5 verified"] --> LOAD["Python loader<br/>stamps _LOADED_AT in UTC"]
+        GEN["Python generator<br/>fixed seed, 99 rules validated"] --> CSV["10 CSV files<br/>raw-v2, MD5 verified"]
+        CSV --> LOAD["Python loader<br/>stamps _LOADED_AT in UTC"]
     end
 
     subgraph SF["2. Snowflake: the same layers in dev, preprod and prod"]
@@ -61,13 +79,16 @@ flowchart TB
         STG --> SNAP["SNAPSHOT<br/>snap_hotel_properties, SCD Type 2"]
         INT --> MART["MARTS<br/>12 tables, contracts on 7"]
         SNAP --> MART
-        GOV["GOVERNANCE schema<br/>masking policy and tag"] -.->|"post-hook masks PII"| MART
+        GOV["GOVERNANCE<br/>masking policy and tag"] -.->|"post-hook masks PII"| MART
+        MART --> SEM["SEMANTIC<br/>1 semantic view, 7 KPIs"]
+        MART -.->|"test and run results"| ELE["ELEMENTARY<br/>observability tables"]
     end
 
     LOAD --> RAW
-    MART --> ANA["ANALYST_ROLE<br/>reads prod marts, PII masked"]
-    MART -.-> AI["Phase 6: RAG assistant over dbt metadata and docs"]
-    MART --> SEM["Semantic view: 7 metrics, prod read by ANALYST_ROLE"]
+    MART --> ANA["ANALYST_ROLE in prod<br/>marts with PII masked,<br/>and the semantic view"]
+    SEM --> ANA
+    ELE --> REP["Elementary HTML report"]
+    DOCS["dbt metadata and docs"] --> AI["RAG assistant<br/>ChromaDB and local Ollama"]
 ```
 
 Airflow and GitHub Actions build these layers. Their flow is in the next diagram.
@@ -76,7 +97,7 @@ Airflow and GitHub Actions build these layers. Their flow is in the next diagram
 
 ```mermaid
 flowchart LR
-    PR["Pull request"] --> CI["ci.yml, check dbt_ci<br/>sqlfluff, parse, unit tests<br/>Slim CI: state:modified+"]
+    PR["Pull request"] --> CI["ci.yml, check dbt_ci<br/>blocking SQL lint, parse, unit tests<br/>Slim CI: state:modified+"]
     CI --> DEVDB[("avenoirel_dev")]
     CI --> MERGE["Merge to main<br/>ruleset: PR and green dbt_ci"]
     MERGE --> DEPLOY["deploy.yml<br/>full dbt build as PROD_ROLE"]
@@ -114,23 +135,32 @@ Ten raw tables, built from a fixed set of CSV files (raw-v2, the default; the fi
 | `guests` | 203,234 | Guest profiles (contains personal data) |
 | `reservations` | 812,924 | Bookings with status, dates and channel |
 | `folios` | 1,235,841 | Charges per reservation |
-| `cancellations` | 150,622 | Cancelled bookings and reasons |
+| `cancellations` | 150,622 | Cancelled and no-show bookings with reasons |
 | `room_availability` | 334,280 | Daily inventory per property and room type |
 | `avenir_members` | 85,435 | Loyalty members |
-| `avenir_points_transactions` | 536,037 | Loyalty points earned and redeemed |
+| `avenir_points_transactions` | 536,037 | Loyalty points earned, status and reward points |
 | `avenir_tier_history` | 111,671 | Loyalty tier changes over time |
 
 The data is deliberately messy: duplicate reservations, test records, nights that disagree with stay dates, and negative availability. Each issue carries a ground-truth flag so that tests can prove it was handled.
 
-**raw-v2** is correct as hotel data, not only good for three KPIs. About 1,770 rooms in 50 hotels, stays are allocated against the real room inventory (out of order rooms first), no property night is above 100% occupancy, prices are set in EUR by brand, room type, season, weekday, rate flexibility and channel and then converted, and every status follows the as-of date 2024-12-31. Group occupancy is 62.1%, 66.1% and 67.5% in 2022, 2023 and 2024, ADR is EUR 120, 133 and 138. A validator (`scripts/validate_data_v2.py`) checks 99 rules on the clean data (0 violations) and 108 on the raw data, where only the injected messiness may break a rule and the injected counts must be exact. raw-v1 (60,300 reservations, 50 hotels, about 1.4% occupancy) stays reproducible with `RAW_VERSION=v1`.
+**raw-v2** is correct as hotel data, not only good for three KPIs. About 1,770 rooms in 50 hotels, stays are allocated against the real room inventory (out of order rooms first), no property night is above 100% occupancy, prices are set in EUR by brand, room type, season, weekday, rate flexibility and channel and then converted, and every status follows the as-of date 2024-12-31. A validator (`scripts/validate_data_v2.py`) checks 99 rules on the clean data (0 violations) and 108 on the raw data, where only the injected messiness may break a rule and the injected counts must be exact. raw-v1 (60,300 reservations, 50 hotels, about 1.4% occupancy) stays reproducible with `RAW_VERSION=v1`.
 
-**dbt layers** (29 models in total, plus 5 seeds and 1 snapshot)
+Group results from the prod marts:
+
+| Year | Occupancy | ADR | RevPAR |
+|---|---|---|---|
+| 2022 | 62.0% | EUR 120.42 | EUR 74.61 |
+| 2023 | 65.9% | EUR 133.08 | EUR 87.70 |
+| 2024 | 67.4% | EUR 138.23 | EUR 93.16 |
+
+**dbt layers** (30 models in total, plus 5 seeds and 1 snapshot)
 
 | Layer | Objects | Purpose |
 |---|---|---|
 | Staging | 10 views, 5 seeds | One view per raw table: rename, cast, standardise |
 | Intermediate | 7 views | Business logic: revenue per property per day, cancellation signals, stay length, loyalty tier movement, channel enrichment, payment reconciliation |
 | Marts | 12 tables | Analyst-facing facts and dimensions |
+| Semantic | 1 semantic view | One governed definition of each KPI |
 | Snapshot | 1 | `snap_hotel_properties`, SCD Type 2 history that feeds `dim_property` |
 
 **Marts by domain**
@@ -152,6 +182,9 @@ The data is deliberately messy: duplicate reservations, test records, nights tha
 | ADR (average daily rate) | Room revenue divided by rooms sold | `NULL` when no rooms are sold |
 | RevPAR | Room revenue divided by rooms available | `NULL` when no rooms are available |
 | ALOS (average length of stay) | Average nights per stay | Cancelled bookings, test records and duplicates excluded |
+| Cancellation rate | Cancelled bookings divided by all bookings | No-shows are not counted as cancelled |
+| Direct booking ratio | Bookings with no travel agent divided by all bookings | A booking is direct when no third party commission is due |
+| Loyalty tier distribution | Members counted by their latest tier | Each member is counted once |
 
 Rules that affect every number:
 
@@ -159,6 +192,25 @@ Rules that affect every number:
 - **Room revenue** comes from each stay's room folio, spread evenly over its nights.
 - **Available rooms** are summed over room types as total rooms minus out-of-order rooms, taken from the availability calendar. The property master room count is not used for KPIs.
 - **Occupancy above 1** at property level is treated as an error.
+- **Direct booking** has one definition in every model, the source flag. A test compares the two marts that show it, because they once disagreed (26% against 55%).
+
+---
+
+## Semantic layer
+
+`sem_hotel_performance` is a Snowflake semantic view, built as a dbt model on top of the marts. It defines the seven KPIs above once, so every tool that reads it gets the same number. `ANALYST_ROLE` can read the prod view, and it exposes no guest personal data.
+
+```sql
+SELECT brand_name, revpar
+FROM SEMANTIC_VIEW(
+    avenoirel_prod.semantic.sem_hotel_performance
+    DIMENSIONS hotels.brand_name
+    METRICS daily.revpar
+    WHERE daily.stay_year = 2023
+);
+```
+
+Seven comparisons against SQL on the marts and five business questions are checked by the scripts in [`semantic_eval/`](semantic_eval/). The answers are in [`semantic_eval/demo_results.md`](semantic_eval/demo_results.md).
 
 ---
 
@@ -168,15 +220,17 @@ Tests are treated as features. When one fails, the first question is whether the
 
 | Check | Count | Where |
 |---|---|---|
-| Generic data tests (for example `unique`, `not_null` and range checks) | 331 | `schema.yml` files |
+| Generic data tests (for example `unique`, `not_null` and range checks) | 333 | `schema.yml` files |
 | Unit tests on KPI formulas | 9 | `models/intermediate/*_unit_tests.yml` |
-| Singular reconciliation tests | 4 | `dags/dbt/tests/` |
+| Singular tests | 5 | `dags/dbt/tests/` |
 | Model contracts enforced | 7 marts | `schema.yml` |
 | Source freshness | 10 sources | `sources.yml` |
 
-The 4 reconciliation tests tie the models back to the source: sold room nights, room revenue (tolerance EUR 1), nights against stay dates, and property room counts against inventory. Two of them are set to warn because they surface known data issues (86 stays with mismatched nights, 45 properties whose inventory differs from the master). The unit tests caught 3 bugs in the revenue KPIs before any mart depended on them.
+Four singular tests reconcile the models with the source: sold room nights, room revenue (tolerance EUR 1), nights against stay dates, and property room counts against inventory. The fifth checks that a booking has the same direct flag in every mart. The nights test is set to warn, because it surfaces a data issue that is injected on purpose (1,336 stays with mismatched nights). The unit tests caught 3 bugs in the revenue KPIs before any mart depended on them.
 
-A full build on each environment ends with `PASS=368 WARN=2 ERROR=0`. That is 29 models, 5 seeds, 1 snapshot and 333 passing tests, plus the 2 warnings above (335 tests in total: 331 generic and 4 singular). Unit tests run in CI and are excluded from the deploy build.
+A full build of one environment runs 404 nodes and is expected to end with `PASS=403 WARN=1 ERROR=0`: 30 project models, 5 seeds, 1 snapshot, 338 data tests and 30 Elementary models. Unit tests run in CI and are excluded from the deploy build.
+
+**Observability.** Elementary stores every model run and test result in its own schema, and its report tool turns them into an HTML page. Failing rows are never copied into its tables, because they could hold guest data.
 
 ---
 
@@ -198,7 +252,7 @@ Every DAG runs a `source_freshness` task first, then a Cosmos `DbtTaskGroup` tha
 
 | Workflow | Trigger | What it does |
 |---|---|---|
-| `ci.yml` (check `dbt_ci`) | Pull request to `main` | sqlfluff lint (non-blocking), `dbt deps`, `dbt parse`, unit tests, Slim CI on dev with `state:modified+` and `--defer` (full build when no manifest exists) |
+| `ci.yml` (check `dbt_ci`) | Pull request to `main` | `dbt deps`, blocking SQLFluff lint, `dbt parse`, then Slim CI on dev: only changed models and what depends on them, with their tests and unit tests (`state:modified+` and `--defer`, full build when no manifest exists) |
 | `deploy.yml` | Push to `main` | Full `dbt build` into prod as `PROD_ROLE`, `dbt docs generate`, uploads the `prod-manifest` artifact that Slim CI compares against |
 
 `main` is protected by a ruleset: changes need a pull request, the `dbt_ci` check must pass, and force pushes and deletions are blocked. Pre-commit hooks lint SQL with the dbt templater before a commit is made.
@@ -213,7 +267,7 @@ Every DAG runs a `source_freshness` task first, then a Cosmos `DbtTaskGroup` tha
 |---|---|
 | `DEV_ROLE` | Full access to `avenoirel_dev`. No access to preprod or prod. |
 | `PROD_ROLE` | Owns preprod and prod. Builds and deploys. |
-| `ANALYST_ROLE` | `SELECT` on the 12 prod marts only. No access to raw. |
+| `ANALYST_ROLE` | `SELECT` on the 12 prod marts and the prod semantic view. No access to raw. |
 
 **Dynamic data masking.** Five personal columns in `dim_guest` (first name, last name, email, phone, address) are masked by a Snowflake masking policy that checks `IS_ROLE_IN_SESSION`. `DEV_ROLE` and `PROD_ROLE` see real values. Every other role sees `***MASKED***`. A dbt post-hook macro, `apply_pii_masking`, reads `meta: pii: true` from the YAML and attaches the policy and a `data_classification` tag on every build.
 
@@ -239,7 +293,9 @@ Every DAG runs a `source_freshness` task first, then a Cosmos `DbtTaskGroup` tha
 | Sources read their database from `target.database` | The chosen dbt target decides both where models build and where they read. A prod build can never read dev raw. |
 | Fixed raw data | Every rebuild starts from the same 10 files, generated from a fixed seed or downloaded from the release, verified by checksum. |
 | Numbered, idempotent SQL scripts for all Snowflake setup | A new account is rebuilt from code, not by hand in a console. |
-| Money kept as `FLOAT` | Documented trade-off. Converting to `NUMBER(18,2)` is planned for Phase 8. |
+| Money as exact decimals | Source amounts are cast to `NUMBER(18,2)` in staging. Room revenue per night is `NUMBER(18,6)`, so splitting a stay over its nights does not drift from the folio total. |
+| One definition of direct booking | Every model passes through the source flag. No model works it out again from the rate channel. |
+| Semantic view as a dbt model | KPI definitions are versioned, reviewed and deployed like every other model. |
 
 A lesson that shaped the rebuild kit: a column that had once been added by hand became a hidden dependency of the pipeline and broke the first rebuild. Everything the pipeline needs is now created by a script and checked by a smoke test.
 
@@ -252,8 +308,8 @@ A lesson that shaped the rebuild kit: a column that had once been added by hand 
 ├── dags/
 │   ├── revenue_hotel_daily.py, loyalty_tier_weekly.py, ops_bookings_hourly.py
 │   └── dbt/                    dbt project: models, seeds, snapshots, macros, tests
-│       ├── models/             staging, intermediate, marts
-│       ├── tests/              singular reconciliation tests
+│       ├── models/             staging, intermediate, marts, semantic
+│       ├── tests/              singular tests
 │       └── profiles.yml.example
 ├── scripts/
 │   ├── generate_data.py        synthetic data generator (used once to create raw-v1)
@@ -268,13 +324,16 @@ A lesson that shaped the rebuild kit: a column that had once been added by hand 
 │   └── smoke_test.py           checks a freshly built account end to end
 ├── ai/                         RAG assistant: indexing, hybrid search, answers, evaluation
 │   └── eval/                   raw answers and grades of the test questions
-├── docs/                       schema lock, table reference, rebuild runbook, checksums
+├── semantic_eval/              semantic view checks, ground truth and demo queries
+├── docs/                       schema lock, conventions, table reference, rebuild runbook, checksums
 ├── phases/                     one write-up per phase
 ├── .github/workflows/          ci.yml and deploy.yml
 ├── .pre-commit-config.yaml     sqlfluff with the dbt templater, dbt checks
 ├── activate.sh                 loads the virtual environment and .env (Windows Git Bash)
+├── Dockerfile                  Astro Runtime image and Airflow settings
 ├── requirements.txt            CI and Astro dependencies
-├── requirements-ai.txt          optional AI layer dependencies
+├── requirements-ai.txt         optional AI layer dependencies
+├── requirements-edr.txt        optional Elementary report tool, in its own environment
 └── requirements-local.txt      pinned local environment
 ```
 
@@ -319,30 +378,56 @@ dbt build --project-dir dags/dbt --profiles-dir dags/dbt --target dev
 astro dev start
 ```
 
-The UI opens at `http://localhost:8080`. The `snowflake_default` connection lives in the Airflow metadata database, and the runbook explains how to recreate it.
+The command prints the address of the UI, the port can differ per machine. The `snowflake_default` connection lives in the Airflow metadata database, and the runbook explains how to recreate it.
 
 **6. Optional: AI layer**
 
 The documentation assistant needs Ollama with the `llama3.1:8b` model and `requirements-ai.txt`. It is not part of the default rebuild. The steps are in section 9 of [`docs/rebuild_runbook.md`](docs/rebuild_runbook.md).
 
+**7. Optional: Elementary report**
+
+The report tool needs its own virtual environment, because it brings a newer dbt version. The commands are at the top of [`requirements-edr.txt`](requirements-edr.txt).
+
 ---
 
 ## Known limitations
 
-- Airflow runs locally. Astronomer Cloud is a paid service, so the managed deployment and its approval gate are documented but not built.
-- Money columns are `FLOAT`. This is a documented trade-off.
-- Intermediate models are views in every environment.
-- `member_number` is not masked: it is a join key in the loyalty marts and is an indirect identifier.
-- Preprod is built manually from the runner and is not part of CI or deploy.
-- Observability with Elementary is not installed yet.
-- The AI assistant did not reach its accuracy gate: 6 of the 10 test questions are answered fully right, the target was 8. Causes and fixes tried are in [`phases/Phase_6.md`](phases/Phase_6.md).
-- The AI assistant runs on a local 8B model through Ollama. It answers questions about the dbt metadata and documentation, not about the rows in the marts.
-- All data is synthetic, so business impact is shown through correctness and governance, not real revenue.
-- The semantic view is not connected to a natural language service, because the trial account does not allow the AI functions. Details are in [`phases/Phase_7.md`](phases/Phase_7.md).
-- Occupancy and RevPAR totals are unrealistically low, because the synthetic data has few room nights compared with the rooms available.
+Each limitation is a known trade-off, with what would change in production.
+
+**Data**
+
+- **All data is synthetic.** The generator follows the structure of OPERA Cloud and the kind of messiness seen at a front desk. Business impact is shown through correctness and governance, not real revenue.
+- **No ingestion layer.** CSV files are loaded straight into raw. In production the data would arrive through the PMS integration API and an ingestion tool or an event stream. The dbt layers would keep the same raw contract.
+- **Guest data gaps are random.** Missing phones, addresses and dummy emails are not linked to the booking channel, so OTA and direct guests cannot be compared on data quality.
+- **Duplicates and test records are excluded through ground-truth flags.** Production would need detection logic.
+- **No profit KPI.** GOPPAR needs cost data, which the source does not have.
+- **Payment reconciliation is approximate.** `int_booking_payment_reconciliation` compares all folio charges with the room cost, so bookings with extras show a difference.
+
+**Platform**
+
+- **Snowflake runs on a trial account.** CI, deploy and the Airflow runs need a live account. The rebuild kit has already been used for one real move to a new account.
+- **Airflow runs locally, on the dev target.** The managed Astronomer deployment and its approval gate are paid, so they are documented but not built.
+- **Preprod is built by hand** with the runner. It is not part of CI or deploy.
+- **dbt versions differ**: 1.8.8 locally and 1.9.5 in CI.
+- **Intermediate models are views** in every environment.
+
+**Security**
+
+- **`member_number` is not masked.** It is a join key in the loyalty marts and an indirect identifier.
+- **Masking is attached just after a table is built.** For a few seconds of a rebuild the new `dim_guest` table may have no policy. This is reasoned, not tested.
+- **`PROD_ROLE` is broad.** It has all privileges on preprod and prod.
+
+**AI and semantic layer**
+
+- **The AI assistant did not reach its accuracy gate.** 6 of 10 test questions were answered fully right, the target was 8. Causes and fixes tried are in [`phases/Phase_6.md`](phases/Phase_6.md).
+- **The assistant uses a local 8B model.** It answers questions about the dbt metadata and documentation, not about the rows in the marts.
+- **The semantic view has no natural language service.** The trial account does not allow the AI functions. Details are in [`phases/Phase_7.md`](phases/Phase_7.md).
 
 ---
 
-## Roadmap
+## Possible next steps
 
-**Phase 8: Polish and Portfolio.** Elementary observability, lint as a blocking CI check, money as `NUMBER(18,2)`, cleanup of old SQL style violations and a final documentation pass.
+- Connect a natural language service to the semantic view, on an account that allows it.
+- Improve the ranking of the AI assistant and measure it again with a new question set.
+- Add total revenue per available room (TRevPAR), using the food and other revenue already in the folios.
+- Align the local and CI dbt versions, and build preprod in the deploy workflow.
