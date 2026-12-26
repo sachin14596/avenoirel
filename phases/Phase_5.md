@@ -166,12 +166,11 @@ The full version, with checks after every step, is in `docs/rebuild_runbook.md`.
 | `schema_lock.md` says guest PII is "masked in non-prod" | The comment predates the role-based rule | The comment is stale, the rule in section 8 is the truth |
 
 
-## 11. How Accor does it (sources)
+## 11. How the industry does it
 
-- Data governance as a top priority: a Snowflake customer case study on Accor (2018) says Accor made data governance a critical issue for all employees, put respect of personal data first, and has a Data Governance Board. https://www.snowflake.com/wp-content/uploads/2018/07/CS_EN_BD_CaseStudy_Talend_Accor.pdf
-- Governance as one of the two biggest data challenges: CDO Magazine, March 2025, "Data Governance in Action: Inside Accor's Strategy for Data Products and Frictionless Access". https://www.cdomagazine.tech/data-management/data-governance-in-action-inside-accors-strategy-for-data-products-and-frictionless-access
-- Both links come from the project notes and were not re-opened when this document was written.
-- No public Accor source is on file for these choices, so they are tagged `[INDUSTRY]`: the separate `governance` schema, classification tags, the post-hook pattern, zero-copy clones per environment, resource monitors, numbered bootstrap scripts, the smoke test and the personal sandbox schema.
+- A public case study of a large hotel group describes data governance as a critical issue for all employees, puts respect of personal data first and names a data governance board.
+- Trade press from 2025 lists governance as one of the two biggest data challenges of a large hotel group.
+- No hotel group source is on file for these choices, so they are tagged `[INDUSTRY]`: the separate `governance` schema, classification tags, the post-hook pattern, zero-copy clones per environment, resource monitors, numbered bootstrap scripts, the smoke test and the personal sandbox schema.
 
 ## 12. Challenges
 

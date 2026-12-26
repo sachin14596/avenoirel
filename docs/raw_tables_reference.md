@@ -77,7 +77,7 @@ from a Suite. Each category has a fixed number of physical rooms and different
 capacity constraints.
 
 In Opera Cloud, room types are configured per property in "Room Type Configuration."
-A Novotel in Paris might have STD, SUP, DLX, FAM, STE-JNR. The same brand in
+A premium hotel in Paris might have STD, SUP, DLX, FAM, STE-JNR. The same brand in
 London might have slightly different room types based on the building.
 
 **Real world equivalent:** Opera Cloud Room Type setup per property.
