@@ -70,7 +70,7 @@ models:
         description: "Total cost of the booking in EUR."
       - name: is_direct_booking
         data_type: boolean
-        description: "True if the booking was made directly, not through an intermediary."
+        description: "True when no travel agent is on the booking, so no third party commission is due. Includes website, mobile app and loyalty bookings."
         data_tests:
           - not_null
           - accepted_values:

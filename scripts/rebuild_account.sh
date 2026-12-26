@@ -32,7 +32,7 @@ case "$RAW_VERSION" in
   v2)
     RAW_DIR="data/raw_v2"
     # measured on dev and on preprod, unit tests excluded, the only warning is assert_nights_match_stay_dates (M8)
-    EXPECTED_BUILD="PASS=402 WARN=1 ERROR=0 SKIP=0 TOTAL=403"
+    EXPECTED_BUILD="PASS=403 WARN=1 ERROR=0 SKIP=0 TOTAL=404"
     ;;
   *)
     echo "RAW_VERSION must be v1 or v2, got '$RAW_VERSION'"
