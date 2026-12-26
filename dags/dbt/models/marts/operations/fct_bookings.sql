@@ -36,7 +36,7 @@ bookings AS (
         datediff(DAY, check_in_date, check_out_date) AS length_of_stay_nights,
         datediff(DAY, booking_date, check_in_date) AS lead_time_days,
         total_cost_eur,
-        coalesce(upper(rate_channel) = 'DIRECT', false) AS is_direct_booking,
+        coalesce(is_direct_booking, false) AS is_direct_booking,
         coalesce(is_test_record, false) AS is_test_record,
         coalesce(is_duplicate_reservation, false) AS is_duplicate_reservation,
         current_timestamp(2) AS loaded_at

@@ -84,7 +84,7 @@ METRICS (
     ) / NULLIF(COUNT_IF(
         NOT bookings.is_test_record AND NOT bookings.is_duplicate_reservation
     ), 0)
-        COMMENT = 'Fraction between 0 and 1. Direct channel bookings divided by all bookings',
+        COMMENT = 'Fraction between 0 and 1. Bookings with no travel agent divided by all bookings',
     bookings.alos AS AVG(CASE
         WHEN NOT bookings.is_test_record AND NOT bookings.is_duplicate_reservation
             AND bookings.booking_status <> 'CANCELLED'
