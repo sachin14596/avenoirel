@@ -171,7 +171,7 @@ Run: `bash scripts/rebuild_account.sh load clone dbt`
 - dbt: `dbt deps`, then `dbt build --exclude-resource-type unit_test` for dev, preprod and prod.
   It took 3.5 to 4 minutes per target with raw-v2 (measured: 3m40, 3m51, 3m32).
 
-Expected for each target with raw-v2: `PASS=402 WARN=1 ERROR=0 SKIP=0 TOTAL=403` (the 9 unit tests are
+Expected for each target with raw-v2: `PASS=403 WARN=1 ERROR=0 SKIP=0 TOTAL=404` (the 9 unit tests are
 excluded, the Elementary models are included). The runner stops if preprod or prod differ. The 1 WARN is
 a known data issue: assert_nights_match_stay_dates (1,336 rows, the sold reservations among the 1,625
 rows of the invalid date injection M8). assert_property_rooms_match_inventory passes because the room

@@ -17,7 +17,7 @@ Set up the complete local development environment for AVENOIREL from scratch.
 - GitHub repo created — sachin14596/avenoirel — public
 - Python 3.12 virtual environment — isolated from system Python
 - All dependencies installed via requirements.txt
-- dbt project initialised in dags/dbt/ — Accor/Cosmos pattern
+- dbt project initialised in dags/dbt/ — standard Cosmos project layout
 - dbt debug passing — Snowflake connection verified
 - SQLFluff configured — Snowflake dialect
 - pre-commit hooks — SQLFluff + dbt-checkpoint
@@ -32,9 +32,9 @@ tools installed mid-project, assumptions made about credentials.
 AVENOIREL locks everything before a single line of SQL is written.
 
 Key decisions:
-- AWS EU Frankfurt — mirrors Accor's Opera Cloud region, GDPR story
+- AWS EU Frankfurt — guest data stays in the EU (GDPR)
 - Enterprise edition — required for Dynamic Data Masking in Phase 5
-- dags/dbt/ nesting — Accor's exact Cosmos pattern for Phase 4
+- dags/dbt/ nesting — standard Cosmos project layout for Phase 4
 - Python 3.12 over 3.14 — dependency compatibility (dbt-checkpoint)
 - X-SMALL warehouse + auto-suspend 60s — credits preserved
 
@@ -44,7 +44,7 @@ Key decisions:
 
 | Decision | Reason |
 |---|---|
-| AWS EU Frankfurt | Accor Opera Cloud runs on same region |
+| AWS EU Frankfurt | Guest data stays in the EU, which fits GDPR |
 | Enterprise Snowflake | Dynamic Data Masking needs Enterprise |
 | dags/dbt/ structure | Astronomer Cosmos scans dags/ folder |
 | Python 3.12 | 3.14 had dbt-checkpoint compatibility issues |

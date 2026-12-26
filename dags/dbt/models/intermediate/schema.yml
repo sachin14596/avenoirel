@@ -122,7 +122,7 @@ models:
         data_tests:
           - not_null
       - name: is_direct_booking
-        description: "True when booking was made directly."
+        description: "True when no travel agent is on the booking, so no third party commission is due."
         data_tests:
           - not_null
       - name: revenue_at_risk
@@ -364,7 +364,7 @@ models:
         data_tests:
           - not_null
       - name: is_direct_booking
-        description: "True when booking was made directly."
+        description: "True when no travel agent is on the booking, so no third party commission is due."
         data_tests:
           - not_null
       - name: rate_category

@@ -44,8 +44,8 @@ SELECT check_in_year, direct_booking_ratio FROM SEMANTIC_VIEW(avenoirel_prod.sem
   DIMENSIONS bookings.check_in_year METRICS bookings.direct_booking_ratio)
 ```
 
-- Answer: `[[2021.0, 0.2254], [2022.0, 0.2597], [2023.0, 0.2611], [2024.0, 0.2586], [2025.0, 0.2612]]`
-- Expected: `[[2021.0, 0.2254], [2022.0, 0.2597], [2023.0, 0.2611], [2024.0, 0.2586], [2025.0, 0.2612]]`
+- Answer: `[[2021.0, 0.4967], [2022.0, 0.5521], [2023.0, 0.5542], [2024.0, 0.5532], [2025.0, 0.5555]]`
+- Expected: `[[2021.0, 0.4967], [2022.0, 0.5521], [2023.0, 0.5542], [2024.0, 0.5532], [2025.0, 0.5555]]`
 - Result: PASS
 
 ## q17: How many loyalty members are in each tier today?

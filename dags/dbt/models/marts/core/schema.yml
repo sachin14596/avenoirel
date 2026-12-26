@@ -58,12 +58,12 @@ models:
           - not_null
       - name: fiscal_year
         data_type: number(4,0)
-        description: "Fiscal year. Same as calendar year for Accor — January to December."
+        description: "Fiscal year. Same as the calendar year, January to December."
         data_tests:
           - not_null
       - name: fiscal_quarter
         data_type: number(2,0)
-        description: "Fiscal quarter. Same as calendar quarter for Accor."
+        description: "Fiscal quarter. Same as the calendar quarter."
         data_tests:
           - not_null
       - name: season
