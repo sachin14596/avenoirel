@@ -9,7 +9,7 @@
 -- would not prove what analyst_role alone can do.
 -- =====================================================================
 
--- PART 1: control, the object exists (expected: the reservations row count, 812924 for raw-v2, 60300 for raw-v1)
+-- PART 1: control, the object exists (expected: the reservations row count, 812924)
 USE ROLE PROD_ROLE;
 USE SECONDARY ROLES NONE;
 USE WAREHOUSE AVENOIREL_WH;

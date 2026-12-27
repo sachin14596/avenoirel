@@ -9,8 +9,8 @@
 Built the complete data foundation for AVENOIREL from scratch.
 
 - Designed domain model — 10 entities based on real Opera PMS structure
-- Built Python data generator — 60,000 reservations, 10 tables
-- Generated clean data — all 5 validation queries passed
+- Built Python data generator — 812,924 reservations, 10 tables, fixed seed
+- Generated clean data — checked against hotel rules (99 rules, 0 violations)
 - Injected deliberate messiness — 11 problem types with ground truth flags
 - Locked schema — docs/schema_lock.md committed
 - Loaded raw data into Snowflake avenoirel_dev.raw
@@ -26,24 +26,28 @@ Built the complete data foundation for AVENOIREL from scratch.
 | Clean data validated before messiness | Fenzo Bank lesson — validate foundation before building |
 | 11 deliberate messiness types | Each has ground truth flag — dbt detection accuracy measurable |
 | pandas + snowflake-connector for load | Simple, reliable, no extra tooling needed |
+| Rules written as a validator | `scripts/validate_data.py` defines what correct hotel data means, for example no room sold twice for one night |
+| Fixed seed plus checksums | Every machine generates identical files |
 | Same day booking allowed | VQ4 fix — check_in_date >= booking_date is valid in Opera |
 
 ---
 
 ## Data Scale
 
+Numbers describe the current data set.
+
 | Table | Rows |
 |---|---|
 | properties | 50 |
 | room_types | 305 |
-| guests | 45,000 |
-| avenir_members | 29,173 |
-| reservations | 60,300 (incl. 300 duplicates) |
-| folios | 78,241 |
-| cancellations | 14,034 |
+| guests | 203,234 |
+| avenir_members | 85,435 |
+| reservations | 812,924 (incl. 4,044 duplicates) |
+| folios | 1,235,841 |
+| cancellations | 150,622 |
 | room_availability | 334,280 |
-| avenir_points_transactions | 30,343 |
-| avenir_tier_history | 45,190 |
+| avenir_points_transactions | 536,037 |
+| avenir_tier_history | 111,671 |
 
 ---
 

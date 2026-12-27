@@ -170,7 +170,7 @@ so OTA and direct guests show the same gaps here. Do not use this data to compar
 ### What is this table?
 
 The loyalty programme membership table. Not all guests are members — about
-42% in raw-v2 (65% in raw-v1). Members earn points on stays, which count toward tier status.
+42% in our dataset. Members earn points on stays, which count toward tier status.
 
 In real hotel groups, this data lives in a separate loyalty platform —
 not Opera itself. Opera and the loyalty system sync via API after checkout.

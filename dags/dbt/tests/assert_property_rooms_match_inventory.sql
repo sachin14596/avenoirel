@@ -1,7 +1,7 @@
 {{ config(severity='warn', tags=['reconciliation']) }}
 
--- Known data issue: for most properties the sum of room type inventory in the availability
--- calendar differs from total_rooms in the property master. KPIs use the calendar inventory.
+-- The room type inventory in the availability calendar must add up to total_rooms in the
+-- property master. KPIs use the calendar inventory, so a difference is a warning.
 WITH inventory_by_day AS (
     SELECT
         property_code,

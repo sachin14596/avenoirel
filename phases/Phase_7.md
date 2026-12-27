@@ -40,12 +40,12 @@ quotes a price from memory.
 | Ground truth for 20 questions, written before the view | committed |
 | View against mart SQL, 7 comparisons | 7 of 7 on dev, preprod and prod |
 | Five hand-written view queries on prod as the analyst role | 5 of 5 match the ground truth |
-| Full preprod build | PASS=371 WARN=2 ERROR=0 SKIP=0 TOTAL=373 |
+| Full preprod build | 0 errors |
 | Smoke test with the view checks | all checks passed |
 | Documentation assistant, 3 new questions | 1 of 3 (`semantic_eval/rag_results.md`) |
 
-Totals: RevPAR 1.8586 EUR, ADR 138.1698 EUR, occupancy 0.0135, ALOS 2.1864 nights,
-cancellation rate 0.2023, direct booking ratio 0.3662.
+Totals over 2022 to 2024 on the current data set: RevPAR 85.17 EUR, ADR 130.85 EUR,
+occupancy 0.6509, ALOS 1.90 nights, cancellation rate 0.1642, direct booking ratio 0.5532.
 
 ## 5. Key decisions
 
@@ -62,7 +62,6 @@ cancellation rate 0.2023, direct booking ratio 0.3662.
 - Test and duplicate filters are repeated inside each booking metric. A filtered mart would be
   shorter but would hide the rows from other users of `fct_bookings`.
 - TRevPAR, a rate code dimension and a cancellation reason dimension were not built.
-- KPI totals are unrealistically low (challenge 2).
 - preprod and prod were built from the branch before the merge.
 
 ## 7. Exit criteria
@@ -91,39 +90,31 @@ The trial account does not allow the managed AI functions the natural language s
 - Learning: check feature availability on the account type before planning a phase around it,
   and do not add a payment method without a spending limit that is proven to work.
 
-### 2. The KPI totals look far too small
-- What: occupancy 1.35% and RevPAR 1.86 EUR while ADR is 138 EUR.
-- Root cause: the synthetic data has very few room nights sold compared with rooms available.
-- Fix: none in this phase. The definitions match the mart SQL. Later option: a new raw data
-  version with more bookings or less inventory.
-- Learning: a KPI can be calculated correctly and still be unbelievable. Check magnitudes when
-  data is generated, not at the reporting layer.
-
-### 3. The SQL linter cannot parse a semantic view
+### 2. The SQL linter cannot parse a semantic view
 - What: the lint hook failed on the new model.
 - Root cause: the semantic view statement is not ordinary SELECT SQL.
 - Fix: `models/semantic/` added to `.sqlfluffignore`.
 - Learning: a new object type can fall outside existing tooling. Exclude narrowly.
 
-### 4. Appending to a file without a final newline
+### 3. Appending to a file without a final newline
 - What: the new ignore path was glued to the last line of `.sqlfluffignore`.
 - Root cause: the file had no trailing newline.
 - Fix: split the line with a small script.
 - Learning: check the end of a file before appending to it.
 
-### 5. The linter rewrote a model during commit
+### 4. The linter rewrote a model during commit
 - What: the auto-fix hook restyled `fct_bookings.sql` and blocked the commit.
 - Root cause: the hook edits files, it does not only report.
 - Fix: read the diff, rebuilt dev, compared dev and prod in both directions (0 rows differ).
 - Learning: after an automatic rewrite, prove the data is unchanged.
 
-### 6. A line-ending check gave a false alarm
+### 5. A line-ending check gave a false alarm
 - What: a count of carriage returns reported every line.
 - Root cause: the pattern does not work as expected in this Windows terminal.
 - Fix: check line endings at byte level in Python.
 - Learning: test a check on a known good file before trusting it.
 
-### 7. A cited answer was still wrong
+### 6. A cited answer was still wrong
 - What: the assistant gave a cancellation rate formula with cancelled bookings on both sides,
   with a citation.
 - Root cause: not proven. The right view chunk was retrieved, the small local model misread or

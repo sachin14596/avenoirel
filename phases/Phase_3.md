@@ -23,7 +23,7 @@ Built the full marts layer -- 11 models across 4 domains (core, revenue, operati
 | `fct_loyalty_points_earned` | loyalty | Fact | Valid loyalty points transactions |
 | `fct_tier_movements` | loyalty | Fact | Member tier change events |
 
-**Total tests:** 100 (98 pass, 2 warn -- known synthetic data issue)
+**Total tests:** 100 (98 pass, 2 warn, solved in Phase 4.5)
 
 ---
 
@@ -86,7 +86,7 @@ Raw `cancellations` table has `cancellation_date` but no `days_before_checkin`, 
 Raw `rate_channel` values are uppercase (`DIRECT`). Model initially used lowercase comparison (`'direct'`). Fixed to `UPPER(rate_channel) = 'DIRECT'` for case-insensitive matching.
 
 **4. occupancy_rate range test removed**
-Synthetic data has `occupancy_rate` values from -19 to 11.42. The `expression_is_true` test for `>= 0 AND <= 1` was written for real production data where this constraint is valid. For this portfolio, test was removed and documented as a known data quality limitation of synthetic dataset.
+The model returned `occupancy_rate` values far outside 0 to 1, so the `expression_is_true` test for `>= 0 AND <= 1` was removed. Phase 4.5 proved that this was a mistake: the values came from bugs in the revenue model. The test is back as an error test.
 
 ---
 
@@ -173,12 +173,12 @@ Synthetic data has `occupancy_rate` values from -19 to 11.42. The `expression_is
 
 ---
 
-### Challenge 4: Synthetic data breaks range tests
+### Challenge 4: A failing range test was explained away
 
-**What Challenge:** `occupancy_rate` range test (`>= 0 AND <= 1`) failed with 5510 violations. Values ranged from -19 to 11.42
+**What Challenge:** `occupancy_rate` range test (`>= 0 AND <= 1`) failed, with values far outside the range.
 
-**Root Cause:** Synthetic dataset simulates overbooking (rooms_sold > rooms_available) which produces occupancy > 1. Negative values also present in synthetic data.
+**Root Cause:** At first it was blamed on overbooking in the data. The real cause was three bugs in `int_revenue_by_property_daily`, found by unit tests in Phase 4.5.
 
-**Fix:** Removed upper bound test from `fct_occupancy_daily` schema. The 2 remaining warns in `fct_revpar_daily` are accepted as known synthetic data limitation.
+**Fix:** In this phase the test was only relaxed. Phase 4.5 fixed the model and brought the test back as an error.
 
-**Learning:** Tests are expectations about the data. When a test fails -- always ask first: "Is the DATA wrong or the EXPECTATION wrong?" In production, occupancy > 1 would be a genuine data quality issue. In a synthetic dataset designed to include overbooking scenarios, it is expected. Document the distinction.
+**Learning:** Tests are expectations about the data. When a test fails -- always ask first: "Is the DATA wrong or the EXPECTATION wrong?" Rule out the model first, before blaming the data.

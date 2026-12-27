@@ -1,9 +1,9 @@
 """
-AVENOIREL raw-v2 profile: rows, occupancy, ADR, RevPAR, status and channel mix.
+AVENOIREL data profile: rows, occupancy, ADR, RevPAR, status and channel mix.
 Uses the dbt definitions: sold = CHECKED_IN, CHECKED_OUT, NO_SHOW nights, available = total - out of order,
 room revenue = ROOM folio EUR spread evenly over the nights, inside the availability calendar.
 
-Usage: python scripts/profile_data_v2.py [folder]      (default data/clean_v2)
+Usage: python scripts/profile_data.py [folder]      (default data/clean)
 """
 import sys
 from pathlib import Path
@@ -12,7 +12,7 @@ import numpy as np
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parent.parent
-folder = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "data" / "clean_v2"
+folder = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "data" / "clean"
 pd.set_option("display.width", 200)
 pd.set_option("display.max_columns", 30)
 
