@@ -2,7 +2,6 @@
 AVENOIREL smoke test: proves that a (re)built Snowflake account matches the expected state.
 
 Run:  source activate.sh && python scripts/smoke_test.py
-RAW_VERSION=v2 (default) expects raw-v2, RAW_VERSION=v1 expects the frozen raw-v1 data set.
 Needs SNOWFLAKE_ACCOUNT, SNOWFLAKE_USER and SNOWFLAKE_PASSWORD in the environment (.env).
 The 3 RBAC test files in scripts/snowflake/tests/ run part by part with secondary roles off.
 The expected ERROR of test 1 (part 3B) and test 4 (part 4C) counts as a PASS.
@@ -25,22 +24,11 @@ load_dotenv()
 TESTS = Path(__file__).parent / "snowflake" / "tests"
 RETENTION = {"AVENOIREL_DEV": 1, "AVENOIREL_PREPROD": 7, "AVENOIREL_PROD": 90}
 OWNER = {"AVENOIREL_DEV": "DEV_ROLE", "AVENOIREL_PREPROD": "PROD_ROLE", "AVENOIREL_PROD": "PROD_ROLE"}
-RAW_VERSION = os.environ.get("RAW_VERSION", "v2")
-RAW_ROWS_BY_VERSION = {
-    "v1": {
-        "properties": 50, "room_types": 305, "guests": 45000, "avenir_members": 29173,
-        "reservations": 60300, "folios": 78241, "cancellations": 14034,
-        "room_availability": 334280, "avenir_points_transactions": 30343, "avenir_tier_history": 45190,
-    },
-    "v2": {
-        "properties": 50, "room_types": 305, "guests": 203234, "avenir_members": 85435,
-        "reservations": 812924, "folios": 1235841, "cancellations": 150622,
-        "room_availability": 334280, "avenir_points_transactions": 536037, "avenir_tier_history": 111671,
-    },
+RAW_ROWS = {
+    "properties": 50, "room_types": 305, "guests": 203234, "avenir_members": 85435,
+    "reservations": 812924, "folios": 1235841, "cancellations": 150622,
+    "room_availability": 334280, "avenir_points_transactions": 536037, "avenir_tier_history": 111671,
 }
-if RAW_VERSION not in RAW_ROWS_BY_VERSION:
-    sys.exit(f"RAW_VERSION must be v1 or v2, got {RAW_VERSION!r}")
-RAW_ROWS = RAW_ROWS_BY_VERSION[RAW_VERSION]
 RES_ROWS, GUEST_ROWS = RAW_ROWS["reservations"], RAW_ROWS["guests"]   # fct_bookings and dim_guest keep every row
 SCHEMA_OBJECTS = {"RAW": 10, "STAGING": 15, "INTERMEDIATE": 7, "MARTS": 12, "SNAPSHOT": 1, "DBT_TEST__AUDIT": 2}
 EXPECT = {

@@ -75,25 +75,27 @@ Why the post-hook: dbt rebuilds a table with `CREATE OR REPLACE`, which drops po
 | 5.1 | Check the three roles exist | `dev_role`, `prod_role`, `analyst_role` present |
 | 5.2 | Decide where guest PII lives | New mart `dim_guest`, staging stays unmasked |
 | 5.3 | Decide which environments to populate | Preprod and prod are populated, not just documented |
-| 5.4 | Build `dim_guest` with a contract | 45,000 rows, 16 columns, 6 tests pass |
+| 5.4 | Build `dim_guest` with a contract | 203,234 rows, 16 columns, 6 tests pass |
 | 5.5 | Roles and grants as code | `01_roles_and_grants.sql`, safe to run twice |
 | 5.6 | Masking policy | `mask_pii_string` using `IS_ROLE_IN_SESSION` |
 | 5.7 | Post-hook macro | `apply_pii_masking` reads `meta: pii: true` |
 | 5.8 | Classification tag | `data_classification = PII` on 5 columns |
-| 5.9 | Populate preprod and prod | Raw cloned, `dbt build` PASS=368 WARN=2 ERROR=0 in all three databases |
+| 5.9 | Populate preprod and prod | Raw cloned, `dbt build` with 0 errors in all three databases |
 | 5.10 | Userland schema | `avenoirel_dev.dev_sachin`, owned by `dev_role` |
 | 5.11 | Four RBAC tests | All four pass, each with a positive control |
-| 5.12 | Rebuild kit | Runbook, runner, smoke test, frozen raw data |
+| 5.12 | Rebuild kit | Runbook, runner, smoke test, fixed raw data |
 
 ### 6.1 The four RBAC tests
 
 Each test runs one role at a time (`USE SECONDARY ROLES NONE`) and pairs the "must fail" query with a query the same role CAN run. Without that pair, a failure could just mean the object is missing.
 
+Row counts are from the current data set.
+
 | Test | Claim | Evidence |
 |---|---|---|
-| 1 | `analyst_role` cannot read prod raw | `Schema 'AVENOIREL_PROD.RAW' does not exist or not authorized`, while the same role reads `fct_bookings` (60,300 rows) |
-| 2 | `analyst_role` sees masked PII | `dim_guest`: 1 distinct email value, 45,000 masked values |
-| 3 | `prod_role` sees real PII | 40,758 distinct emails, 0 masked values |
+| 1 | `analyst_role` cannot read prod raw | `Schema 'AVENOIREL_PROD.RAW' does not exist or not authorized`, while the same role reads `fct_bookings` (812,924 rows) |
+| 2 | `analyst_role` sees masked PII | `dim_guest`: 1 distinct email value, 203,234 masked values |
+| 3 | `prod_role` sees real PII | 187,094 distinct emails, 0 masked values |
 | 4 | `dev_role` cannot write to prod | Zero-row INSERT into `avenoirel_prod.marts.fct_bookings` fails at database level, `dev_role` cannot even see prod |
 
 Test 4 uses `INSERT ... SELECT ... WHERE 1 = 0`. If the test ever failed, it still could not change prod data.
@@ -117,7 +119,7 @@ Test 4 uses `INSERT ... SELECT ... WHERE 1 = 0`. If the test ever failed, it sti
 | Source database (D21) | Sources read `target.database` | One place decides where dbt builds and reads |
 | Deploy target (D22) | `deploy.yml` writes `prod_role` and `avenoirel_prod` directly | Environment names are config, not secrets |
 | Warehouse safety (D23) | Query acceleration off, resource monitor of 20 credits | A trial account had neither guard |
-| Frozen raw data (D25) | The 10 CSVs are kept forever and never regenerated | A rebuild must give identical data |
+| Fixed raw data (D25) | One seed, 10 CSVs, one checksum file | A rebuild must give identical data |
 | Userland schema (D27) | Only `dev_sachin` in dev | Preprod and prod are already separate databases |
 | `member_number` (D28) | Not masked | It is a join key, an indirect identifier, and the data is synthetic |
 | Secondary roles (D29) | User default left as `ALL`, tests switch them off | Changing it could break dbt, the loader and Airflow |
@@ -127,17 +129,17 @@ Test 4 uses `INSERT ... SELECT ... WHERE 1 = 0`. If the test ever failed, it sti
 
 The Snowflake trial account expires about 5 December 2026, and a new trial means an empty account. Everything in this phase had to be recreatable, so the setup was turned into a kit before it was needed.
 
-Hotel analogy: opening a new hotel from the same blueprint. The plans (scripts), the furniture list (frozen data), the opening checklist (runbook) and the final inspection (smoke test) all exist before the keys are handed over.
+Hotel analogy: opening a new hotel from the same blueprint. The plans (scripts), the furniture list (fixed data), the opening checklist (runbook) and the final inspection (smoke test) all exist before the keys are handed over.
 
 The kit:
 
 - Numbered SQL scripts `00` to `06` in `scripts/snowflake/`. Each is safe to run twice.
-- Frozen raw data (raw-v1): the 10 CSVs are stored as a GitHub Release asset, with a private backup and a second off-machine copy. Checksums in `docs/raw_checksums.txt` prove nothing changed. A rebuild never regenerates the data.
+- Fixed raw data: a seeded generator writes the same 10 CSVs on every machine, and the checksums in `docs/raw_checksums.txt` prove it.
 - A runner, `scripts/rebuild_account.sh`, that runs the steps in order and stops at the first failure.
 - A smoke test, `scripts/smoke_test.py`, that checks databases, retention, warehouse, grants, row counts, masking and the RBAC tests.
 - A runbook, `docs/rebuild_runbook.md`, written from an empty account: trial signup, region, local machine, scripts, data, builds, checks.
 
-The kit was tested on the existing account before any migration: all three dbt builds gave `PASS=368 WARN=2 ERROR=0 SKIP=0 TOTAL=370` and the smoke test printed "All checks passed". The real move to a new account (planned for 30 November to 1 December 2026) has not been run yet. Update this section with what it teaches.
+The kit was tested on the existing account before any migration: all three dbt builds ended with 0 errors and the smoke test printed "All checks passed". The real move to a new account was done on 3 December 2026. What it taught is in section 8 of the runbook.
 
 ### 9.1 Short runbook: how to rebuild a new account
 
@@ -146,7 +148,7 @@ The kit was tested on the existing account before any migration: all three dbt b
 3. Run the whole kit:
 source activate.sh
 bash scripts/rebuild_account.sh 
-4. The steps are `data` (download and checksum), `sql` (scripts 00 to 06), `load` (raw into dev), `clone` (raw into preprod and prod), `dbt` (build all three targets), `smoke` (final checks). One step can be run alone, for example `bash scripts/rebuild_account.sh smoke`.
+4. The steps are `data` (generate and checksum), `sql` (scripts 00 to 06), `load` (raw into dev), `clone` (raw into preprod and prod), `dbt` (build all three targets), `smoke` (final checks). One step can be run alone, for example `bash scripts/rebuild_account.sh smoke`.
 5. Update the GitHub secrets and the Airflow connection to the new account.
 
 The full version, with checks after every step, is in `docs/rebuild_runbook.md`.

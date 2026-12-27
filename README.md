@@ -41,7 +41,7 @@ AVENOIREL is built on the structure of OPERA Cloud, the hotel property managemen
 | 5 Governance and Security | Role hierarchy, dynamic masking, classification tags, RBAC tests, rebuild kit | Built |
 | 6 AI Layer | RAG assistant over the dbt metadata and documentation (ChromaDB, local Ollama model) | Built, accuracy gate not met |
 | 7 Semantic Layer | Semantic view over the marts with 7 governed metrics | Built, natural language not connected |
-| 8 Polish and Portfolio | Realistic data set (raw-v2), exact decimals for money, blocking SQL lint, Elementary observability, one definition of direct booking | Built |
+| 8 Polish and Portfolio | Larger data set with a data validator, exact decimals for money, blocking SQL lint, Elementary observability, one definition of direct booking | Built |
 
 Each phase has a write-up in [`phases/`](phases/) covering what was built, why, the trade-offs, and the challenges met on the way.
 
@@ -69,7 +69,7 @@ Each phase has a write-up in [`phases/`](phases/) covering what was built, why, 
 ```mermaid
 flowchart TB
     subgraph SRC["1. Source and load"]
-        GEN["Python generator<br/>fixed seed, 99 rules validated"] --> CSV["10 CSV files<br/>raw-v2, MD5 verified"]
+        GEN["Python generator<br/>fixed seed, 99 rules validated"] --> CSV["10 CSV files<br/>MD5 verified"]
         CSV --> LOAD["Python loader<br/>stamps _LOADED_AT in UTC"]
     end
 
@@ -126,7 +126,7 @@ flowchart LR
 
 ## Data model
 
-Ten raw tables, built from a fixed set of CSV files (raw-v2, the default; the first data set raw-v1 stays available). Column names are in [`docs/schema_lock.md`](docs/schema_lock.md) and business meaning is in [`docs/raw_tables_reference.md`](docs/raw_tables_reference.md).
+Ten raw tables, built from a fixed set of CSV files. Column names are in [`docs/schema_lock.md`](docs/schema_lock.md) and business meaning is in [`docs/raw_tables_reference.md`](docs/raw_tables_reference.md).
 
 | Raw table | Rows | What it holds |
 |---|---|---|
@@ -143,7 +143,7 @@ Ten raw tables, built from a fixed set of CSV files (raw-v2, the default; the fi
 
 The data is deliberately messy: duplicate reservations, test records, nights that disagree with stay dates, and negative availability. Each issue carries a ground-truth flag so that tests can prove it was handled.
 
-**raw-v2** is correct as hotel data, not only good for three KPIs. About 1,770 rooms in 50 hotels, stays are allocated against the real room inventory (out of order rooms first), no property night is above 100% occupancy, prices are set in EUR by brand, room type, season, weekday, rate flexibility and channel and then converted, and every status follows the as-of date 2024-12-31. A validator (`scripts/validate_data_v2.py`) checks 99 rules on the clean data (0 violations) and 108 on the raw data, where only the injected messiness may break a rule and the injected counts must be exact. raw-v1 (60,300 reservations, 50 hotels, about 1.4% occupancy) stays reproducible with `RAW_VERSION=v1`.
+**The data follows hotel logic.** 1,774 rooms in 50 hotels. Every stay is allocated against the real room inventory (out of order rooms first), so no property night is above 100% occupancy. Prices are set by brand, room type, season, weekday, rate flexibility and channel, and every status follows the as-of date 2024-12-31. A validator (`scripts/validate_data.py`) checks 99 rules on the clean data (0 violations) and 108 on the raw data, where only the injected messiness may break a rule and the injected counts must be exact.
 
 Group results from the prod marts:
 
@@ -312,11 +312,9 @@ A lesson that shaped the rebuild kit: a column that had once been added by hand 
 │       ├── tests/              singular tests
 │       └── profiles.yml.example
 ├── scripts/
-│   ├── generate_data.py        synthetic data generator (used once to create raw-v1)
-│   ├── validate_data.py        checks the generated data
-│   ├── generate_data_v2.py     generator of raw-v2 (config in generator_config_v2.yaml)
-│   ├── validate_data_v2.py     checks raw-v2: 99 rules on clean, 108 on raw data
-│   ├── profile_data_v2.py      occupancy, ADR and RevPAR by year, quarter, brand, country
+│   ├── generate_data.py        synthetic data generator (settings in generator_config.yaml)
+│   ├── validate_data.py        hotel rules: 99 on the clean data, 108 on the raw data
+│   ├── profile_data.py         occupancy, ADR and RevPAR by year, quarter, brand, country
 │   ├── load_to_snowflake.py    loads the CSVs into raw and stamps _LOADED_AT
 │   ├── snowflake/              numbered SQL scripts 00 to 06 and tests/ (RBAC tests)
 │   ├── rebuild_account.sh      one command to rebuild a Snowflake account
@@ -364,7 +362,7 @@ bash scripts/rebuild_account.sh
 
 On macOS or Linux, activate the virtual environment and export the variables from `.env` yourself, because `activate.sh` points at the Windows `.venv/Scripts` folder.
 
-The runner executes these steps in order and stops at the first failure: `data` (generates the raw-v2 CSVs when they are missing, verifies the checksums and runs the validator; `RAW_VERSION=v1` downloads the frozen raw-v1 release instead), `sql` (scripts 00 to 06), `load`, `clone`, `dbt` (build on dev, preprod and prod) and `smoke`. You can run a single step, for example `bash scripts/rebuild_account.sh smoke`. The full procedure is in [`docs/rebuild_runbook.md`](docs/rebuild_runbook.md).
+The runner executes these steps in order and stops at the first failure: `data` (generates the CSVs when they are missing, verifies the checksums and runs the validator), `sql` (scripts 00 to 06), `load`, `clone`, `dbt` (build on dev, preprod and prod) and `smoke`. You can run a single step, for example `bash scripts/rebuild_account.sh smoke`. The full procedure is in [`docs/rebuild_runbook.md`](docs/rebuild_runbook.md).
 
 **4. Work with dbt directly**
 

@@ -5,8 +5,8 @@ Loads raw CSVs into Snowflake avenoirel_dev.raw schema.
 Uses snowflake-connector-python with pandas for bulk load.
 
 Usage:
-    python scripts/load_to_snowflake.py              # loads data/raw (raw-v1)
-    python scripts/load_to_snowflake.py data/raw_v2  # loads another folder, pass it explicitly
+    python scripts/load_to_snowflake.py            # loads data/raw
+    python scripts/load_to_snowflake.py <folder>   # loads another folder
 """
 
 import os
