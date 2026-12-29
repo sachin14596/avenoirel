@@ -87,7 +87,7 @@ empty. Empty means unknown. Zero would mean that nothing changed.
 | 4 | Page 1: 4 cards, monthly line, brand bar, country map | Compared with query results |
 | 5 | Data source and charts for page 2 | Compared with query results |
 | 6 | Polish: labels, axes, currency signs, order of the filters | Checked by eye on both pages |
-| 7 | Export as PNG and PDF | Every number on the two images compared again |
+| 7 | Export as PNG and PDF | The two images compared again with the known results |
 
 ### KPI definitions
 
