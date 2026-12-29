@@ -2,9 +2,32 @@
 
 **A hotel-group analytics platform on Snowflake, dbt Core, Airflow and GitHub Actions: from messy raw bookings to trusted, governed KPIs (RevPAR, ADR, occupancy).**
 
-AVENOIREL is built on the structure of OPERA Cloud, the hotel property management system (PMS) used at the front desk. It models 812,924 synthetic reservations, 1,235,841 folios and a loyalty programme through a tested, layered dbt project. Releases are gated by CI, pipelines run on Airflow with Cosmos, and guest personal data is masked by role. Everything is rebuildable from code and a fixed, checksummed data set.
+AVENOIREL is built on the structure of OPERA Cloud, the hotel property management system (PMS) used at the front desk. It models 812,924 synthetic reservations, 1,235,841 folios and a loyalty programme through a tested, layered dbt project. Releases are gated by CI, pipelines run on Airflow with Cosmos, and guest personal data is masked by role. Everything is rebuildable from code and a fixed, checksummed data set. The results are shown in a two page Tableau dashboard.
 
-> All data is synthetic. No real guest, property or booking data is used anywhere in this repository. This is an independent portfolio project.
+> All data is synthetic. No real guest, property or booking data is used anywhere in this repository. This is an independent hotel data platform, built to production standards.
+
+---
+
+## Dashboard
+
+A two page Tableau dashboard on the prod marts, connected live to Snowflake as `ANALYST_ROLE`. The KPI totals match Snowflake query results for all three years.
+
+**Group Performance:** how much did the group earn, and where did it come from?
+
+![Group Performance dashboard, 2024: revenue, RevPAR, ADR, occupancy, monthly trend, brands and countries](docs/images/avenoirel_group_performance_2024.png)
+
+**Bookings:** where do the bookings come from, and do they hold?
+
+![Bookings dashboard, 2024: direct share, cancellation rate, average stay, channels and lead time](docs/images/avenoirel_bookings_2024.png)
+
+| KPI | 2022 | 2023 | 2024 |
+|---|---|---|---|
+| Room revenue (EUR) | 47.7M | 56.1M | 59.7M |
+| RevPAR (EUR) | 74.61 | 87.70 | 93.16 |
+| ADR (EUR) | 120.42 | 133.08 | 138.23 |
+| Occupancy | 61.96% | 65.90% | 67.40% |
+
+The patterns come from the data generator, so they are not market findings. What each number shows, what it hides and which KPIs are missing is in [`docs/tableau_dashboard.md`](docs/tableau_dashboard.md).
 
 ---
 
@@ -42,6 +65,7 @@ AVENOIREL is built on the structure of OPERA Cloud, the hotel property managemen
 | 6 AI Layer | RAG assistant over the dbt metadata and documentation (ChromaDB, local Ollama model) | Built, accuracy gate not met |
 | 7 Semantic Layer | Semantic view over the marts with 7 governed metrics | Built, natural language not connected |
 | 8 Polish and Portfolio | Larger data set with a data validator, exact decimals for money, blocking SQL lint, Elementary observability, one definition of direct booking | Built |
+| Dashboard | Two page Tableau dashboard on the prod marts, shown as images | Built |
 
 Each phase has a write-up in [`phases/`](phases/) covering what was built, why, the trade-offs, and the challenges met on the way.
 
@@ -58,6 +82,7 @@ Each phase has a write-up in [`phases/`](phases/) covering what was built, why, 
 | Observability | Elementary 0.26.1 |
 | Semantic layer | Snowflake semantic view, built with `dbt_semantic_view` 1.0.6 |
 | AI assistant | ChromaDB 0.5.20, sentence-transformers 3.3.1, Ollama with `llama3.1:8b` |
+| Dashboard | Tableau Desktop Free Edition, live connection to Snowflake |
 | Scripts | Python 3.12, Bash |
 
 ---
@@ -87,6 +112,7 @@ flowchart TB
     LOAD --> RAW
     MART --> ANA["ANALYST_ROLE in prod<br/>marts with PII masked,<br/>and the semantic view"]
     SEM --> ANA
+    ANA --> BI["Tableau dashboard<br/>2 pages, live connection"]
     ELE --> REP["Elementary HTML report"]
     DOCS["dbt metadata and docs"] --> AI["RAG assistant<br/>ChromaDB and local Ollama"]
 ```
@@ -226,7 +252,7 @@ Tests are treated as features. When one fails, the first question is whether the
 | Model contracts enforced | 7 marts | `schema.yml` |
 | Source freshness | 10 sources | `sources.yml` |
 
-Four singular tests reconcile the models with the source: sold room nights, room revenue (tolerance EUR 1), nights against stay dates, and property room counts against inventory. The fifth checks that a booking has the same direct flag in every mart. The nights test is set to warn, because it surfaces a data issue that is injected on purpose (1,336 stays with mismatched nights). The unit tests caught 3 bugs in the revenue KPIs before any mart depended on them.
+Four singular tests reconcile the models with the source: sold room nights, room revenue (tolerance EUR 1), nights against stay dates, and property room counts against inventory. The fifth checks that a booking has the same direct flag in every mart. The nights test is set to warn, because it surfaces a data issue that is injected on purpose (1,336 stays with mismatched nights). The unit tests caught 3 bugs in the revenue KPIs that the data tests had missed. On the current data the old logic gives a room revenue of EUR 2,622M, the corrected logic gives EUR 163M. The story is in [`phases/Phase_4.5.md`](phases/Phase_4.5.md).
 
 A full build of one environment runs 404 nodes and is expected to end with `PASS=403 WARN=1 ERROR=0`: 30 project models, 5 seeds, 1 snapshot, 338 data tests and 30 Elementary models. Unit tests run in CI and are excluded from the deploy build.
 
@@ -291,10 +317,11 @@ Every DAG runs a `source_freshness` task first, then a Cosmos `DbtTaskGroup` tha
 | Role-based masking, not environment-based | The same table behaves correctly for every consumer in every environment. |
 | Governance objects in their own `governance` schema | dbt rebuilds cannot touch the policy or the tag. |
 | Sources read their database from `target.database` | The chosen dbt target decides both where models build and where they read. A prod build can never read dev raw. |
-| Fixed raw data | Every rebuild starts from the same 10 files, generated from a fixed seed or downloaded from the release, verified by checksum. |
+| Fixed raw data | Every rebuild starts from the same 10 files, generated from a fixed seed and verified by checksum. |
 | Numbered, idempotent SQL scripts for all Snowflake setup | A new account is rebuilt from code, not by hand in a console. |
 | Money as exact decimals | Source amounts are cast to `NUMBER(18,2)` in staging. Room revenue per night is `NUMBER(18,6)`, so splitting a stay over its nights does not drift from the folio total. |
 | One definition of direct booking | Every model passes through the source flag. No model works it out again from the rate channel. |
+| No KPI logic in the dashboard | Joins and rules stay in dbt. Tableau only adds up and divides, so two reports cannot show two different RevPARs. |
 | Semantic view as a dbt model | KPI definitions are versioned, reviewed and deployed like every other model. |
 
 A lesson that shaped the rebuild kit: a column that had once been added by hand became a hidden dependency of the pipeline and broke the first rebuild. Everything the pipeline needs is now created by a script and checked by a smoke test.
@@ -323,7 +350,7 @@ A lesson that shaped the rebuild kit: a column that had once been added by hand 
 ├── ai/                         RAG assistant: indexing, hybrid search, answers, evaluation
 │   └── eval/                   raw answers and grades of the test questions
 ├── semantic_eval/              semantic view checks, ground truth and demo queries
-├── docs/                       schema lock, conventions, table reference, rebuild runbook, checksums
+├── docs/                       schema lock, conventions, table reference, rebuild runbook, checksums, dashboard and images/
 ├── phases/                     one write-up per phase
 ├── .github/workflows/          ci.yml and deploy.yml
 ├── .pre-commit-config.yaml     sqlfluff with the dbt templater, dbt checks
@@ -398,7 +425,7 @@ Each limitation is a known trade-off, with what would change in production.
 - **No ingestion layer.** CSV files are loaded straight into raw. In production the data would arrive through the PMS integration API and an ingestion tool or an event stream. The dbt layers would keep the same raw contract.
 - **Guest data gaps are random.** Missing phones, addresses and dummy emails are not linked to the booking channel, so OTA and direct guests cannot be compared on data quality.
 - **Duplicates and test records are excluded through ground-truth flags.** Production would need detection logic.
-- **No profit KPI.** GOPPAR needs cost data, which the source does not have.
+- **No profit KPI.** GOPPAR needs cost data, which the source does not have. The dashboard shows revenue performance, not profit.
 - **Payment reconciliation is approximate.** `int_booking_payment_reconciliation` compares all folio charges with the room cost, so bookings with extras show a difference.
 
 **Platform**
@@ -406,6 +433,7 @@ Each limitation is a known trade-off, with what would change in production.
 - **Snowflake runs on a trial account.** CI, deploy and the Airflow runs need a live account. The rebuild kit has already been used for one real move to a new account.
 - **Airflow runs locally, on the dev target.** The managed Astronomer deployment and its approval gate are paid, so they are documented but not built.
 - **Preprod is built by hand** with the runner. It is not part of CI or deploy.
+- **The dashboard is shown as images only.** The free Tableau licence does not allow sharing the workbook.
 - **dbt versions differ**: 1.8.8 locally and 1.9.5 in CI.
 - **Intermediate models are views** in every environment.
 
